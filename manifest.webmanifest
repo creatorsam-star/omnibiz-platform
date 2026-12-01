@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "OmniBiz Business Manager",
+  "short_name": "OmniBiz",
+  "description": "Manage products, orders, customers and stock in one business workspace.",
+  "start_url": "./dashboard.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8f9fc",
+  "theme_color": "#101828",
+  "icons": [
+    { "src": "icons/omnibiz.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
