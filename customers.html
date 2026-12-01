@@ -17,7 +17,7 @@
   <main class="product-wrap">
     <div class="product-heading">
       <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Customers</h1><p>Keep customer contact details and order history organised.</p></div>
-      <span class="status">● Local demo</span>
+      <span class="status" id="dataMode">Checking storage…</span>
     </div>
     <section class="product-panel">
       <h2>Add a customer</h2>
@@ -40,6 +40,6 @@
       <div id="historyList" class="history-list"></div>
     </section>
   </main>
-  <script src="customers.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="customers.js"></script>
 </body>
 </html>
