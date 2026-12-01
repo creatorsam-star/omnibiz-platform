@@ -8,7 +8,7 @@ Last reviewed: 2026-12-01
   - `20261201221121_create_secure_business_integrations_foundation`
   - `20261201221133_restrict_client_integration_connection_state`
 - Existing `business_integrations` and `integration_events` tables are present with RLS enabled.
-- Current Edge Functions are active for the existing app/payment workflows. No provider OAuth start/callback, token refresh, disconnect, or provider webhook functions exist yet.
+- Current Edge Functions are active for the existing app/payment workflows. Provider OAuth start/callback, token refresh, disconnect, Facebook Page selection, WhatsApp Embedded Signup completion and signed Meta webhook Edge Functions are deployed; real app credential and end-to-end provider tests remain.
 - GitHub validation workflow checks browser JavaScript syntax, local asset references, selected Edge Function type checks, and customer portal/Paystack tests.
 - The Pages deployment workflow publishes GitHub Pages. It is not evidence that the separate Cloudflare Worker is deployed.
 - CI for the latest UI/doc pushes was queued at the time of this review; a queued run is not a passing check.
