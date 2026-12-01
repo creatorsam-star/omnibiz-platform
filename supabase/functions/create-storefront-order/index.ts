@@ -6,14 +6,14 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const reply = (body: unknown, status = 200) =>
+const requestCounts = new Map<string, { count: number; resetAt: number }>();\nconst reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
-  const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";\n  const now = Date.now();\n  const bucket = requestCounts.get(forwarded);\n  if (bucket && bucket.resetAt > now && bucket.count >= 6) return reply({ error: "Too many checkout attempts. Please wait a minute and try again." }, 429);\n  if (!bucket || bucket.resetAt <= now) requestCounts.set(forwarded, { count: 1, resetAt: now + 60_000 });\n  else bucket.count += 1;\n\n  const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!paystackKey || !url || !serviceKey) return reply({ error: "Online checkout is not configured yet." }, 503);
@@ -24,7 +24,7 @@ Deno.serve(async (req: Request) => {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
-  const items = Array.isArray(body.items) ? body.items : [];
+  const items = Array.isArray(body.items) ? body.items : [];\n  if (typeof body.website === "string" && body.website.trim()) return reply({ error: "Invalid request." }, 400);
   if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return reply({ error: "Invalid store address" }, 400);
   if (name.length < 2 || name.length > 160) return reply({ error: "Enter your full name (2–160 characters)." }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return reply({ error: "Enter a valid email address." }, 400);
