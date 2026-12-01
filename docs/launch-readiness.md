@@ -38,3 +38,12 @@ Keep optional paid integrations disabled until the business is ready to pay for 
 ## Release decision
 
 **Status: NOT CLEARED FOR PRODUCTION PAYMENTS OR GENERAL PUBLIC LAUNCH.** The code and database checks above passed, but the real-user isolation, authentication, device, Cloudflare and payment acceptance tests remain open.
+
+## Latest review — 2026-12-01
+
+- Neon theme commit `a641c41fb56c6bca7003733bf3cbb7b2c7038242`: JavaScript/assets validation passed and GitHub Pages deployment passed.
+- Re-audited public SECURITY DEFINER routines and effective privileges. The 16 authenticated-callable routines are intentional application RPCs; reviewed authorization checks include signed-in identity, workspace membership/role, owner/admin gates, and platform-admin membership for the platform overview. Internal trigger/service-role routines are not executable by anon or authenticated clients.
+- Supabase Security Advisor still reports the expected 16 authenticated-callable SECURITY DEFINER warnings. This is not a claim that the warnings are cleared; retain them until per-function automated allow/deny tests are completed.
+- Supabase also reports leaked-password protection disabled. Enable it in Supabase Auth settings before public launch.
+- Two RLS-without-policy INFO findings are on intentionally closed internal tables (`private.platform_admins` and `public.edge_rate_limits`); direct anon access is revoked. Review the private-table foreign-key index finding separately.
+- The 67 unused-index notices are not grounds for mass deletion on a low-traffic development project. Reassess after representative production-like query workload exists.
