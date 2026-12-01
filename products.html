@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <title>Products — OmniBiz</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">OmniBiz</a>
+    <a class="button button-small" href="index.html">Back to home</a>
+  </header>
+  <main class="product-wrap">
+    <div class="product-heading">
+      <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Products</h1><p>Add and organise the items your business sells.</p></div>
+      <span class="status">● Local demo</span>
+    </div>
+    <section class="product-panel">
+      <h2>Add a product</h2>
+      <form id="productForm" class="product-form">
+        <label>Product name<input id="productName" name="name" placeholder="e.g. Classic T-shirt" required maxlength="80"></label>
+        <label>Price (₦)<input id="productPrice" name="price" type="number" min="0" step="0.01" placeholder="e.g. 8500" required></label>
+        <label>Quantity in stock<input id="productStock" name="stock" type="number" min="0" step="1" placeholder="e.g. 20" required></label>
+        <button class="button" type="submit">Add product</button>
+      </form>
+    </section>
+    <section class="product-panel">
+      <div class="product-list-head"><div><h2>Your products</h2><p id="productCount">0 products</p></div><button class="text-button" id="clearProducts" type="button">Clear demo list</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody id="productRows"><tr><td colspan="4" class="empty-state">No products yet. Add your first product above.</td></tr></tbody></table></div>
+      <p class="storage-note">Demo notice: products are saved only in this browser on this device. They are not yet synced to an online account or database.</p>
+    </section>
+  </main>
+  <script src="products.js"></script>
+</body>
+</html>
