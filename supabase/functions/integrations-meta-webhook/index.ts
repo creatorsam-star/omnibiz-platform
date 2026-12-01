@@ -15,16 +15,26 @@ Deno.serve(async req=>{
  const bytes=(s:string)=>new Uint8Array(s.match(/.{2}/g)?.map(x=>parseInt(x,16))??[]);
  if(!/^[a-f0-9]{64}$/i.test(provided)||!equal(bytes(hex),bytes(provided)))return json({error:"invalid_signature"},401);
  let payload:any;try{payload=JSON.parse(new TextDecoder().decode(raw))}catch{return json({error:"invalid_payload"},400)}
- // Persist only message event identifiers and routing metadata. Never retain message text, sender phone numbers, media URLs or raw payloads.
+ // Persist only provider message IDs and routing metadata. Never retain message text, sender IDs,
+ // phone numbers, media URLs, or raw webhook payloads.
+ async function record(provider:string,accountId:string,eventType:string,eventId:string){
+  if(!accountId||!eventId)return;
+  const lookup=await rest(`business_integrations?select=id,business_id&provider=eq.${provider}&provider_account_id=eq.${encodeURIComponent(accountId)}&status=eq.connected&limit=1`);
+  if(!lookup.ok)return;const matches=await lookup.json();if(!matches[0])return;
+  await rest("integration_events",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({business_id:matches[0].business_id,integration_id:matches[0].id,provider,event_type:eventType,outcome:"accepted",provider_event_id:eventId,occurred_at:new Date().toISOString()})});
+ }
  if(payload.object==="whatsapp_business_account"){
   for(const entry of payload.entry??[])for(const change of entry.changes??[]){
-   const value=change.value??{},phoneId=value.metadata?.phone_number_id;
-   if(!phoneId)continue;
-   const lookup=await rest(`business_integrations?select=id,business_id&provider=eq.whatsapp_business&provider_account_id=eq.${encodeURIComponent(String(phoneId))}&status=eq.connected&limit=1`);
-   if(!lookup.ok)continue;const matches=await lookup.json();if(!matches[0])continue;
-   for(const message of (value.messages??[]).slice(0,50)){
-    if(!message.id)continue;
-    await rest("integration_events",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({business_id:matches[0].business_id,integration_id:matches[0].id,provider:"whatsapp_business",event_type:"whatsapp.message.received",outcome:"accepted",provider_event_id:String(message.id),occurred_at:new Date().toISOString()})});
+   const value=change.value??{},phoneId=String(value.metadata?.phone_number_id??"");
+   for(const message of (value.messages??[]).slice(0,50))await record("whatsapp_business",phoneId,"whatsapp.message.received",String(message.id??""));
+  }
+ }else if(payload.object==="page"||payload.object==="instagram"){
+  const provider=payload.object==="page"?"facebook_pages":"instagram";
+  for(const entry of payload.entry??[]){
+   const accountId=String(entry.id??"");
+   for(const item of (entry.messaging??[]).slice(0,50)){
+    const messageId=String(item.message?.mid??"");
+    await record(provider,accountId,provider==="instagram"?"instagram.message.received":"facebook.message.received",messageId);
    }
   }
  }
