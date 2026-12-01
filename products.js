@@ -31,5 +31,6 @@
   }catch(e){status.textContent=e.message}
   finally{button.disabled=false}
  });
-\n load().catch(e=>say("Unable to load products: "+e.message));
+
+ load().catch(e=>say("Unable to load products: "+e.message));
 })();
