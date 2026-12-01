@@ -1,1 +1,246 @@
-(()=>{const $=id=>document.getElementById(id),cfg=window.OMNIBIZ_SUPABASE_CONFIG||{},client=window.supabase?.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});if(!client){$("portalStatus").textContent="Account service is not configured.";return}const money=(n,c="NGN")=>new Intl.NumberFormat("en-NG",{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(n)||0),status=t=>$("portalStatus").textContent=t;async function load(){const {data:{session}}=await client.auth.getSession();if(!session){$("loginCard").hidden=false;$("account").hidden=true;return}$("loginCard").hidden=true;$("account").hidden=false;$("accountEmail").textContent=session.user.email;status("Loading your orders…");try{const r=await fetch(cfg.url.replace(/\/$/,"")+"/functions/v1/customer-portal",{headers:{apikey:cfg.anonKey,Authorization:"Bearer "+session.access_token}}),data=await r.json();if(!r.ok)throw new Error(data.error||"Could not load account");const root=$("accounts");root.replaceChildren();for(const a of data.accounts){const section=document.createElement("section");section.className="portal-card";const h=document.createElement("h2");h.textContent=a.business?.name||"Your store";section.append(h);const grid=document.createElement("div");grid.className="portal-grid";for(const [label,value] of [["Available points",a.loyalty.points_balance],["Lifetime points",a.loyalty.lifetime_points]]){const box=document.createElement("div");box.className="portal-stat";const small=document.createElement("span");small.textContent=label;const strong=document.createElement("strong");strong.textContent=Number(value||0).toLocaleString();box.append(small,strong);grid.append(box)}section.append(grid);const title=document.createElement("h3");title.textContent="Order history";section.append(title);if(!a.orders.length){const p=document.createElement("p");p.textContent="No orders yet.";section.append(p)}for(const o of a.orders){const box=document.createElement("article");box.className="portal-order";const head=document.createElement("strong");head.textContent=o.reference+" · "+money(o.total,a.business?.currency||"NGN");const small=document.createElement("small");small.textContent=new Date(o.created_at).toLocaleString()+" · "+o.status.toUpperCase()+" · "+((o.payments||[]).some(p=>p.status==="verified")?"Payment verified":"Payment pending");box.append(head,small);for(const item of o.order_items||[]){const line=document.createElement("p");line.textContent=item.item_name+" × "+item.quantity;box.append(line);if((o.payments||[]).some(p=>p.status==="verified")){const form=document.createElement("form");form.className="portal-review";const label=document.createElement("label");label.textContent="Review "+item.item_name;const rating=document.createElement("select");rating.innerHTML="<option value='5'>5 — Excellent</option><option value='4'>4 — Good</option><option value='3'>3 — Okay</option><option value='2'>2 — Poor</option><option value='1'>1 — Very poor</option>";const text=document.createElement("textarea");text.maxLength=1200;text.placeholder="Share your experience (optional)";const button=document.createElement("button");button.type="submit";button.textContent="Submit review";form.append(label,rating,text,button);form.addEventListener("submit",async e=>{e.preventDefault();button.disabled=true;try{const response=await fetch(cfg.url.replace(/\/$/,"")+"/functions/v1/customer-portal",{method:"POST",headers:{apikey:cfg.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({order_id:o.id,order_item_id:item.id,rating:Number(rating.value),review_text:text.value})}),result=await response.json();if(!response.ok)throw new Error(result.error);form.textContent="Review submitted for moderation. Thank you!"}catch(err){label.textContent=err.message;button.disabled=false}});box.append(form)}}section.append(box)}root.append(section)}status("")}catch(e){status(e.message)}}$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginButton");b.disabled=true;try{const {error}=await client.auth.signInWithOtp({email:$("email").value.trim(),options:{emailRedirectTo:new URL("customer-portal.html",location.href).toString(),shouldCreateUser:true}});if(error)throw error;$("loginStatus").textContent="If the email can receive sign-in links, a secure link has been sent. Check your inbox and spam folder."}catch(err){$("loginStatus").textContent=err.message}finally{b.disabled=false}});$("signOut").addEventListener("click",async()=>{await client.auth.signOut();location.reload()});load()})();
+(() => {
+  const $ = id => document.getElementById(id);
+  const cfg = window.OMNIBIZ_SUPABASE_CONFIG || {};
+  const base = (cfg.url || "").replace(/\/$/, "");
+  const client = window.supabase?.createClient(cfg.url, cfg.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  if (!client) {
+    $("portalStatus").textContent = "Account service is not configured.";
+    return;
+  }
+
+  const money = (n, c = "NGN") => new Intl.NumberFormat("en-NG", {
+    style: "currency", currency: c, maximumFractionDigits: 2
+  }).format(Number(n) || 0);
+  const status = value => $("portalStatus").textContent = value;
+  const el = (tag, cls, value) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  };
+
+  async function api(session, payload) {
+    const response = await fetch(base + "/functions/v1/customer-portal", {
+      method: "POST",
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Request failed");
+    return data;
+  }
+
+  function addReviewForm(box, order, item, session) {
+    const form = el("form", "portal-review");
+    const label = el("label", null, "Review " + item.item_name);
+    const rating = el("select");
+    [["5", "5 — Excellent"], ["4", "4 — Good"], ["3", "3 — Okay"], ["2", "2 — Poor"], ["1", "1 — Very poor"]]
+      .forEach(([value, text]) => {
+        const option = el("option", null, text);
+        option.value = value;
+        rating.append(option);
+      });
+    const comment = el("textarea");
+    comment.maxLength = 1200;
+    comment.placeholder = "Share your experience (optional)";
+    const button = el("button", null, "Submit review");
+    button.type = "submit";
+    form.append(label, rating, comment, button);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      button.disabled = true;
+      try {
+        await api(session, {
+          order_id: order.id,
+          order_item_id: item.id,
+          rating: Number(rating.value),
+          review_text: comment.value
+        });
+        form.replaceChildren(el("p", null, "Review submitted for moderation. Thank you!"));
+      } catch (error) {
+        label.textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    box.append(form);
+  }
+
+  function addSupportSection(section, account, session) {
+    const title = el("h3", null, "Customer support");
+    const intro = el("p", null, "Ask the business a question or reply to an existing support request.");
+    section.append(title, intro);
+
+    const create = el("form", "portal-review");
+    create.append(el("strong", null, "Create a support request"));
+    const subject = el("input");
+    subject.placeholder = "Subject";
+    subject.maxLength = 180;
+    subject.required = true;
+    const description = el("textarea");
+    description.placeholder = "Describe how we can help";
+    description.maxLength = 5000;
+    description.required = true;
+    const send = el("button", null, "Send support request");
+    send.type = "submit";
+    create.append(subject, description, send);
+    create.addEventListener("submit", async event => {
+      event.preventDefault();
+      send.disabled = true;
+      try {
+        await api(session, {
+          action: "create_support_ticket",
+          business_id: account.business_id,
+          subject: subject.value.trim(),
+          description: description.value.trim()
+        });
+        await load();
+        status("Your support request has been sent.");
+      } catch (error) {
+        status(error.message);
+        send.disabled = false;
+      }
+    });
+    section.append(create);
+
+    const tickets = account.support_tickets || [];
+    if (!tickets.length) {
+      section.append(el("p", null, "You do not have any support requests yet."));
+      return;
+    }
+    for (const ticket of tickets) {
+      const card = el("article", "portal-order");
+      card.append(
+        el("strong", null, ticket.subject),
+        el("small", null, ticket.status.replaceAll("_", " ").toUpperCase() +
+          " · Updated " + new Date(ticket.updated_at).toLocaleString()),
+        el("p", null, ticket.description)
+      );
+      for (const message of ticket.support_ticket_messages || []) {
+        const row = el("div", "portal-review");
+        row.append(
+          el("strong", null, message.sender_type === "customer" ? "You" : "Business team"),
+          el("p", null, message.message),
+          el("small", null, new Date(message.created_at).toLocaleString())
+        );
+        card.append(row);
+      }
+      const reply = el("form", "portal-review");
+      const input = el("textarea");
+      input.placeholder = "Write a reply…";
+      input.maxLength = 5000;
+      input.required = true;
+      const button = el("button", null, "Send reply");
+      button.type = "submit";
+      reply.append(input, button);
+      reply.addEventListener("submit", async event => {
+        event.preventDefault();
+        button.disabled = true;
+        try {
+          await api(session, {
+            action: "reply_support_ticket",
+            ticket_id: ticket.id,
+            message: input.value.trim()
+          });
+          await load();
+          status("Your reply has been sent.");
+        } catch (error) {
+          status(error.message);
+          button.disabled = false;
+        }
+      });
+      card.append(reply);
+      section.append(card);
+    }
+  }
+
+  async function load() {
+    const { data: { session } } = await client.auth.getSession();
+    if (!session) {
+      $("loginCard").hidden = false;
+      $("account").hidden = true;
+      return;
+    }
+    $("loginCard").hidden = true;
+    $("account").hidden = false;
+    $("accountEmail").textContent = session.user.email || "";
+    $("welcome").textContent = "Welcome";
+    status("Loading your orders and support requests…");
+    try {
+      const response = await fetch(base + "/functions/v1/customer-portal", {
+        headers: { apikey: cfg.anonKey, Authorization: "Bearer " + session.access_token }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load account");
+      const root = $("accounts");
+      root.replaceChildren();
+
+      for (const account of data.accounts || []) {
+        const section = el("section", "portal-card");
+        section.append(el("h2", null, account.business?.name || "Your store"));
+
+        const grid = el("div", "portal-grid");
+        for (const [label, value] of [
+          ["Available points", account.loyalty?.points_balance],
+          ["Lifetime points", account.loyalty?.lifetime_points]
+        ]) {
+          const box = el("div", "portal-stat");
+          box.append(el("span", null, label), el("strong", null, Number(value || 0).toLocaleString()));
+          grid.append(box);
+        }
+        section.append(grid, el("h3", null, "Order history"));
+
+        if (!(account.orders || []).length) section.append(el("p", null, "No orders yet."));
+        for (const order of account.orders || []) {
+          const box = el("article", "portal-order");
+          const paid = (order.payments || []).some(p => p.status === "verified");
+          box.append(
+            el("strong", null, order.reference + " · " + money(order.total, account.business?.currency || "NGN")),
+            el("small", null, new Date(order.created_at).toLocaleString() + " · " +
+              order.status.toUpperCase() + " · " + (paid ? "Payment verified" : "Payment pending"))
+          );
+          for (const item of order.order_items || []) {
+            box.append(el("p", null, item.item_name + " × " + item.quantity));
+            if (paid) addReviewForm(box, order, item, session);
+          }
+          section.append(box);
+        }
+
+        addSupportSection(section, account, session);
+        root.append(section);
+      }
+      status(data.accounts?.length ? "" : "No customer profile matches this email yet. Place an order using this email first.");
+    } catch (error) {
+      status(error.message);
+    }
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = $("loginButton");
+    button.disabled = true;
+    try {
+      const { error } = await client.auth.signInWithOtp({
+        email: $("email").value.trim(),
+        options: { emailRedirectTo: new URL("customer-portal.html", location.href).toString(), shouldCreateUser: true }
+      });
+      if (error) throw error;
+      $("loginStatus").textContent = "If the email can receive sign-in links, a secure link has been sent. Check your inbox and spam folder.";
+    } catch (error) {
+      $("loginStatus").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("signOut").addEventListener("click", async () => {
+    await client.auth.signOut();
+    location.reload();
+  });
+  load();
+})();
