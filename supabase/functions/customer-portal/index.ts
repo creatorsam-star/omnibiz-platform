@@ -12,11 +12,12 @@ Deno.serve(async(req:Request)=>{
  const {data:{user},error:userError}=await admin.auth.getUser(auth.slice(7));
  if(userError||!user?.email)return reply({error:"Your sign-in link is invalid or expired"},401);
  const email=user.email.trim().toLowerCase();
+ const emailPattern=email.replace(/[\\%_]/g,"\\const email=user.email.trim().toLowerCase();");
  if(req.method==="POST"){
   let body:any;try{body=await req.json()}catch{return reply({error:"Invalid request"},400)}
   const action=String(body?.action||"");
   if(action==="create_support_ticket"||action==="reply_support_ticket"){
-   const {data:matched,error:matchError}=await admin.from("customers").select("id,business_id").ilike("email",email);
+   const {data:matched,error:matchError}=await admin.from("customers").select("id,business_id").ilike("email",emailPattern);
    if(matchError)return reply({error:"Could not verify customer account"},500);
    if(!matched?.length)return reply({error:"No customer profile matches this email"},404);
    if(action==="create_support_ticket"){
@@ -48,7 +49,7 @@ Deno.serve(async(req:Request)=>{
   }
   const {order_id,order_item_id,rating,review_text}=body||{};
   if(typeof order_id!=="string"||typeof order_item_id!=="string"||!Number.isInteger(rating)||rating<1||rating>5||String(review_text||"").length>1200)return reply({error:"Check the review details"},400);
-  const {data:order,error}=await admin.from("orders").select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)").eq("id",order_id).eq("order_items.id",order_item_id).ilike("customers.email",email).maybeSingle();
+  const {data:order,error}=await admin.from("orders").select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)").eq("id",order_id).eq("order_items.id",order_item_id).ilike("customers.email",emailPattern).maybeSingle();
   if(error||!order)return reply({error:"This order does not belong to your account"},403);
   const {data:paid}=await admin.from("payment_records").select("id").eq("order_id",order.id).eq("business_id",order.business_id).eq("status","verified").limit(1);
   if(!paid?.length)return reply({error:"Reviews are available after payment is verified"},403);
