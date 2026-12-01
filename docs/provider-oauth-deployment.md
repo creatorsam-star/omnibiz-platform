@@ -10,12 +10,14 @@ All function URLs use:
 | `integrations-oauth-start` | JWT required | Verifies signed-in user + owner/admin membership, creates short-lived hashed OAuth state and redirects to a configured provider |
 | `integrations-oauth-callback` | Public callback | Consumes state once, exchanges authorization code server-side and stores tokens encrypted |
 | `integrations-disconnect` | JWT required | Attempts provider revocation, deletes local credentials and marks integration disconnected |
+| `integrations-token-refresh` | JWT required | Refreshes TikTok/Instagram tokens and rotates TikTok refresh tokens; Meta tokens currently require reauthorization when expired |
 | `integrations-token-refresh` | JWT required | Refreshes TikTok/Instagram tokens and rotates TikTok refresh tokens |
 | `integrations-facebook-pages` | JWT required | Lists available Facebook Pages without exposing access tokens and lets an owner/admin select one |
+| `integrations-whatsapp-assets` | JWT required | Lists available Meta businesses/WABAs/phone numbers after Embedded Signup and lets an owner/admin select a phone number |
 | `integrations-whatsapp-assets` | JWT required | Lists Meta businesses/WABAs/phone numbers after Embedded Signup and lets an owner/admin select the phone number |
 | `integrations-meta-webhook` | Public signed webhook | Meta webhook verification GET and raw-body HMAC-SHA256 verification POST |
 
-Every authenticated function checks the user's Supabase Auth identity and independently verifies owner/admin membership in the target business. The browser never receives a provider access token or refresh token.
+Every authenticated function checks the user's Supabase Auth identity and independently verifies owner/admin membership in the target business. The browser never receives a provider access token or refresh token. Disconnect attempts provider-side revocation and always deletes local encrypted credentials; Meta token refresh is not automatic yet, so expired Meta connections must be reauthorized.
 
 ## Required Supabase Edge Function Secrets
 
