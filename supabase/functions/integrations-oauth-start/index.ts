@@ -71,7 +71,9 @@ Deno.serve(async (req) => {
     await encrypt("configuration-check");
     const state = b64(crypto.getRandomValues(new Uint8Array(32))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
     const stateHash = await sha256(state);
-    let authorizeUrl: URL;
+    let authorizeUrl: URL | null = null;
+    let embeddedAppId: string | null = null;
+    let embeddedConfigId: string | null = null;
     let redirectUri = "";
     const params = new URLSearchParams();
     if (provider === "tiktok") {
@@ -104,8 +106,8 @@ Deno.serve(async (req) => {
       // Embedded Signup returns its code through FB.login and asset IDs through postMessage.
       // The state row is consumed by integrations-whatsapp-complete, not by a redirect callback.
       redirectUri = "embedded_signup_v5";
-      var embeddedAppId = appId;
-      var embeddedConfigId = configId;
+      embeddedAppId = appId;
+      embeddedConfigId = configId;
     } else {
       const clientId = Deno.env.get("META_APP_ID");
       redirectUri = Deno.env.get("META_REDIRECT_URI") ?? "";
@@ -117,7 +119,10 @@ Deno.serve(async (req) => {
       params.set("state", state);
       params.set("scope", "pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging");
     }
-    if (provider !== "whatsapp_business") authorizeUrl.search = params.toString();
+    if (provider !== "whatsapp_business") {
+      if (!authorizeUrl) return json({ error: "provider_authorization_url_missing" }, 500);
+      authorizeUrl.search = params.toString();
+    }
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const saved = await rest("integration_oauth_states", {
       method: "POST",
@@ -131,7 +136,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ business_id: businessId, provider, status: "pending", connected_by: user.id, provider_account_id: null, display_name: null, granted_scopes: [], connected_at: null, last_error_code: null, metadata: {} }),
     });
     if (pending && !pending.ok) return json({ error: "integration_record_failed" }, 500);
-    if (provider === "whatsapp_business") return json({ embedded_signup: true, app_id: embeddedAppId, config_id: embeddedConfigId, state, graph_version: Deno.env.get("META_GRAPH_API_VERSION") ?? "v26.0", expires_at: expiresAt });
+    if (provider === "whatsapp_business") {
+      if (!embeddedAppId || !embeddedConfigId) return json({ error: "embedded_signup_configuration_missing" }, 500);
+      return json({ embedded_signup: true, app_id: embeddedAppId, config_id: embeddedConfigId, state, graph_version: Deno.env.get("META_GRAPH_API_VERSION") ?? "v26.0", expires_at: expiresAt });
+    }
+    if (!authorizeUrl) return json({ error: "provider_authorization_url_missing" }, 500);
     return json({ authorization_url: authorizeUrl.toString(), expires_at: expiresAt });
   } catch (e) {
     const message = e instanceof Error ? e.message : "unexpected_error";
