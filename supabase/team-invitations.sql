@@ -22,7 +22,7 @@ begin
  if not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Only owners and admins can invite team members'; end if;
  if invite_role not in ('admin','staff','viewer') then raise exception 'Invalid team role'; end if;
  if invite_role='admin' and not public.has_business_role(target_business,array['owner']) then raise exception 'Only the business owner can invite an admin'; end if;
- if length(trim(invite_email))<5 or length(trim(invite_email))>254 or trim(invite_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$' then raise exception 'Enter a valid email address'; end if;
+ if length(trim(invite_email))<5 or length(trim(invite_email))>254 or trim(invite_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Enter a valid email address'; end if;
  if exists(select 1 from public.business_members m join auth.users u on u.id=m.user_id where m.business_id=target_business and lower(u.email)=lower(trim(invite_email))) then raise exception 'This person is already a team member'; end if;
  delete from public.team_invitations where business_id=target_business and lower(email)=lower(trim(invite_email)) and accepted_at is null;
  raw_token:=encode(gen_random_bytes(32),'hex'); expiry:=now()+interval '7 days';
