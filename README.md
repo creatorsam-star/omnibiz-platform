@@ -14,6 +14,7 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 - Order receipts and seven-day completed-sales reporting.
 - Atomic storefront stock reservations, 30-minute expiry and release on cancellation, with stock movement audit trail.
 - Delivery management with courier assignment, tracking codes and public order progress; free WhatsApp click-to-chat updates.
+- Business email alerts for new orders, verified Paystack payments, dispatches and deliveries, with notification preferences and an event log.
 - Installable Progressive Web App foundation with an app manifest, app icon and offline caching for static app pages.
 - Local browser demo mode when no signed-in cloud session is available.
 
@@ -30,9 +31,10 @@ The following database SQL modules have been applied to the connected project:
 - `supabase/storefront-stock-reservations.sql`
 - `supabase/delivery-management.sql`
 - `supabase/team-invitations.sql`
+- `supabase/notification-preferences.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
-All public application tables have RLS enabled, including private team invitations and stock reservations.
+All public application tables have RLS enabled, including private team invitations, notification records and stock reservations.
 
 ## Getting started
 
