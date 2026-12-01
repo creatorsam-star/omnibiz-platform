@@ -70,3 +70,59 @@ table{min-width:560px}
 .muted-cell{color:#98a2b3;font-size:.8rem}
 .product-list-head .button{background:linear-gradient(110deg,#635bff,#8b5cf6)}
 @media(max-width:760px){.product-upload,.ai-image-note{grid-column:1/-1}.product-heading{background:linear-gradient(135deg,#e8edff,#fff0df)}}
+
+
+/* OmniBiz neon-professional design system */
+:root{--ink:#101b35;--muted:#64748b;--line:#dce5f2;--brand:#635bff;--neon-cyan:#00c9e8;--neon-violet:#7657ff;--neon-lime:#b7f34a;--surface:#fff;--surface-tint:#f5f8ff}
+body{background:#f4f7fc;color:var(--ink)}
+.app-page{background:radial-gradient(ellipse at 10% 0%,#e7faff 0,transparent 36%),radial-gradient(ellipse at 90% 5%,#eeeaff 0,transparent 34%),#f4f7fc}
+.topbar{background:#101b35;color:#eef6ff;border-bottom:1px solid #26395f;box-shadow:0 8px 28px #101b3518}
+.topbar .brand{color:#fff}.topbar>a:not(.brand):not(.button),.topbar nav a:not(.button),.workspace-nav a{color:#d8e6ff}
+.topbar nav a[aria-current=page],.workspace-nav a[aria-current=page]{color:#fff;border-color:#00c9e8;background:#15334c;box-shadow:inset 0 -2px #00c9e8}
+.button,.add-cart,.finance-tools button,.finance-form button,.settings-card button{background:linear-gradient(110deg,#635bff,#00b9d8);color:#fff;border:0;border-radius:11px;box-shadow:0 7px 18px #635bff2b;transition:transform .16s ease,filter .16s ease}
+.button:hover,.add-cart:hover,.finance-tools button:hover,.finance-form button:hover,.settings-card button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button:not(.text-button):not(.remove-button):not(.menu-toggle):not(.install-app-close){border-radius:10px}
+.product-heading{background:linear-gradient(115deg,#101b35 0%,#203c69 55%,#3b2e75 100%);border:1px solid #38527f;color:#fff;box-shadow:0 15px 36px #14274a24}
+.product-heading .eyebrow{color:#54e8f4}.product-heading h1,.product-heading p{color:#fff}.product-heading p{opacity:.82}
+.product-heading .status{background:#d9fff3;color:#087b62}
+.product-panel,.settings-card,.finance-panel,.finance-card,.store-cart{background:rgba(255,255,255,.96);border:1px solid #dce7f7;box-shadow:0 12px 32px #14274a0d;border-radius:16px}
+.product-panel h2,.settings-card h2{color:#1c3158}
+input,select,textarea{border-color:#cbd8ec!important;border-radius:10px!important}
+input:focus,select:focus,textarea:focus{outline:3px solid #00c9e82b!important;border-color:#00aeca!important}
+.text-button{color:#5146e5}.remove-button{color:#c43258}
+.status{background:#e4fbff;color:#087f96}
+.eyebrow{color:#6257e8}
+.product-upload{background:linear-gradient(135deg,#f0fbff,#f4f1ff);border-color:#69cde0}
+.ai-image-note{background:linear-gradient(110deg,#e9fbff,#f0eaff);color:#5146b8;border:1px solid #d8d5ff}
+.ai-image-note span{color:#53627d}
+.product-thumb{width:76px;height:76px;object-fit:cover;border-radius:13px;border:1px solid #d7e2f2;box-shadow:0 4px 12px #101b3518}
+.product-list-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.product-list-head>div{margin-right:auto}
+.product-list-head .button,.product-list-head .text-button{min-height:42px}
+.product-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.product-form label{min-width:0}
+.product-form label:first-child{grid-column:1/-1}
+.product-form .product-upload,.product-form .ai-image-note{grid-column:1/-1}
+.product-form>button[type=submit]{grid-column:1/-1;justify-self:start;min-width:190px}
+.product-upload img{display:block;width:min(240px,100%);height:180px;object-fit:contain;background:#fff;border:1px solid #dbe6f4;padding:5px}
+.table-scroll{border:1px solid #e2eaf5;border-radius:12px}
+table{background:#fff}th{background:#f1f6ff;color:#465a7a}td{vertical-align:middle}
+td button{margin:3px}
+.action-group,.inv-actions,.finance-tools,.product-list-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.action-group button,.inv-actions button{min-width:90px}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
+.store-card{border-color:#dce7f7;box-shadow:0 10px 26px #152b4d0c}.store-card:hover{border-color:#6ad9e8;box-shadow:0 14px 32px #00aeca1b}
+.store-product-image{width:100%;height:190px;object-fit:cover;border-radius:12px;margin-bottom:14px;background:#f1f6ff}
+.store-category{background:#e9faff;color:#087f96}
+.store-price{color:#312e81}
+@media(max-width:760px){
+ .product-form{grid-template-columns:minmax(0,1fr)}
+ .product-form label:first-child,.product-form .product-upload,.product-form .ai-image-note,.product-form>button[type=submit]{grid-column:1/-1}
+ .product-list-head{display:flex;flex-direction:row;align-items:center}
+ .product-list-head>div{flex:1 1 100%}
+ .product-list-head>*{max-width:100%}
+ .topbar{background:#101b35}
+ .topbar nav a,.topbar .workspace-nav a,.dashboard-nav a{background:#17294b;border-color:#344c75;color:#e6f4ff}
+ .product-heading{padding:20px}
+ .table-scroll{border-radius:10px}
+}
