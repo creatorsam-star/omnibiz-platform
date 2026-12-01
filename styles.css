@@ -27,7 +27,7 @@ table{min-width:560px}
 .install-app-close{background:transparent!important;color:#fff!important;padding:4px 8px!important}
 @media(max-width:760px){
  .topbar{height:auto;min-height:62px;padding:10px 14px;gap:10px;flex-wrap:wrap;align-items:center}
- .topbar nav,.topbar .workspace-nav,.dashboard-nav{display:flex;flex:1 1 100%;width:100%;max-width:100%;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;flex-wrap:nowrap;padding:8px 0 5px;margin:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .topbar .workspace-nav,.dashboard-nav{display:flex;flex:1 1 100%;width:100%;max-width:100%;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;flex-wrap:nowrap;padding:8px 0 5px;margin:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
  .topbar nav a,.topbar .workspace-nav a,.dashboard-nav a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:#fff}
  .topbar nav.open{display:flex}
  .topbar>.button,.topbar>a.button{margin-left:auto}
