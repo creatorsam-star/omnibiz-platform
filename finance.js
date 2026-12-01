@@ -38,7 +38,7 @@ function render(){
  const revenue=paid.reduce((a,x)=>a+Number(x.amount),0),expense=ex.reduce((a,x)=>a+Number(x.amount),0),supOut=supplierOut.reduce((a,x)=>a+Number(x.amount),0);
  $("inflow").textContent=money(revenue);$("inflowCount").textContent=paid.length+" verified payments";$("expenseTotal").textContent=money(expense);$("expenseCount").textContent=ex.length+" records";$("supplierOutflow").textContent=money(supOut);$("supplierPaymentCount").textContent=supplierOut.length+" payments";$("netCash").textContent=money(revenue-expense-supOut);
  const paidOrders={};d.payments.filter(x=>x.status==="verified"&&x.order_id).forEach(x=>paidOrders[x.order_id]=(paidOrders[x.order_id]||0)+Number(x.amount));
- const due=d.orders.map(o=>({...o,due:Math.max(0,Number(o.total)-Number(paidOrders[o.id]||0))})).filter(o=>o.due>.009).sort((a,b)=>b.due-a.due);
+ const due=d.orders.filter(o=>o.status!=="cancelled").map(o=>({...o,due:Math.max(0,Number(o.total)-Number(paidOrders[o.id]||0))})).filter(o=>o.due>.009).sort((a,b)=>b.due-a.due);
  $("receivables").textContent=money(due.reduce((a,x)=>a+x.due,0));$("receivableCount").textContent=due.length+" unpaid orders";
  const poValue={};d.poItems.forEach(x=>poValue[x.purchase_order_id]=(poValue[x.purchase_order_id]||0)+Number(x.quantity)*Number(x.unit_cost));
  const purchaseBySupplier={},paymentBySupplier={};
