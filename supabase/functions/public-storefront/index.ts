@@ -1,4 +1,105 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"GET, OPTIONS","Content-Type":"application/json"};
-const respond=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
-Deno.serve(async(req:Request)=>{if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="GET")return respond({error:"Method not allowed"},405);const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)return respond({error:"Storefront service is not configured"},503);const slug=new URL(req.url).searchParams.get("slug")?.trim().toLowerCase()||"";if(!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug))return respond({error:"Invalid store address"},400);const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});const {data:b,error:be}=await db.from("businesses").select("id,name,currency,storefront_slug,storefront_enabled,storefront_tagline,storefront_announcement,storefront_theme_color,storefront_logo_url,storefront_contact_phone").ilike("storefront_slug",slug).eq("storefront_enabled",true).maybeSingle();if(be)return respond({error:"Could not load this store"},500);if(!b)return respond({error:"Store not found or currently unavailable"},404);const {data:p,error:pe}=await db.from("products").select("id,name,description,price,stock,category").eq("business_id",b.id).eq("is_active",true).eq("is_published",true).order("name");if(pe)return respond({error:"Could not load store products"},500);const productIds=(p||[]).map(x=>x.id);const {data:reviews}=productIds.length?await db.from("product_reviews").select("product_id,rating").in("product_id",productIds).eq("moderation_status","approved"):({data:[]});const reviewMap=new Map<string,{sum:number,count:number}>();for(const review of reviews||[]){const current=reviewMap.get(review.product_id)||{sum:0,count:0};current.sum+=Number(review.rating);current.count++;reviewMap.set(review.product_id,current)}return respond({store:{name:b.name,slug:b.storefront_slug,currency:b.currency,tagline:b.storefront_tagline||"",announcement:b.storefront_announcement||"",theme_color:/^#[0-9a-fA-F]{6}$/.test(b.storefront_theme_color||"")?b.storefront_theme_color:"#175cd3",logo_url:b.storefront_logo_url||"",contact_phone:b.storefront_contact_phone||""},products:(p||[]).map(x=>({id:x.id,name:x.name,description:x.description||"",price:Number(x.price),stock:Number(x.stock),in_stock:Number(x.stock)>0,category:x.category||"Other",average_rating:reviewMap.get(x.id)?.count?Number((reviewMap.get(x.id)!.sum/reviewMap.get(x.id)!.count).toFixed(1)):null,review_count:reviewMap.get(x.id)?.count||0}))})});
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Content-Type": "application/json"
+};
+const respond = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "GET") return respond({ error: "Method not allowed" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return respond({ error: "Storefront service is not configured" }, 503);
+
+  const slug = new URL(req.url).searchParams.get("slug")?.trim().toLowerCase() || "";
+  if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) {
+    return respond({ error: "Invalid store address" }, 400);
+  }
+
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: business, error: businessError } = await db.from("businesses")
+    .select("id,name,currency,storefront_slug,storefront_enabled,storefront_tagline,storefront_announcement,storefront_theme_color,storefront_logo_url,storefront_contact_phone")
+    .ilike("storefront_slug", slug).eq("storefront_enabled", true).maybeSingle();
+
+  if (businessError) return respond({ error: "Could not load this store" }, 500);
+  if (!business) return respond({ error: "Store not found or currently unavailable" }, 404);
+
+  const { data: products, error: productError } = await db.from("products")
+    .select("id,name,description,price,stock,category")
+    .eq("business_id", business.id).eq("is_active", true).eq("is_published", true)
+    .order("name").limit(500);
+
+  if (productError) return respond({ error: "Could not load store products" }, 500);
+
+  const productIds = (products || []).map((product) => product.id);
+  let approvedReviews: any[] = [];
+  let recentReviews: any[] = [];
+
+  if (productIds.length) {
+    const [{ data: ratings, error: ratingError }, { data: details }] = await Promise.all([
+      db.from("product_reviews").select("product_id,rating")
+        .in("product_id", productIds).eq("business_id", business.id)
+        .eq("moderation_status", "approved").limit(10000),
+      db.from("product_reviews").select("product_id,rating,review_text,created_at")
+        .in("product_id", productIds).eq("business_id", business.id)
+        .eq("moderation_status", "approved").not("review_text", "is", null)
+        .order("created_at", { ascending: false }).limit(150)
+    ]);
+    if (ratingError) return respond({ error: "Could not load product ratings" }, 500);
+    approvedReviews = ratings || [];
+    recentReviews = details || [];
+  }
+
+  const ratingMap = new Map<string, { sum: number; count: number }>();
+  for (const review of approvedReviews) {
+    const current = ratingMap.get(review.product_id) || { sum: 0, count: 0 };
+    current.sum += Number(review.rating);
+    current.count += 1;
+    ratingMap.set(review.product_id, current);
+  }
+
+  const snippets = new Map<string, any[]>();
+  for (const review of recentReviews) {
+    const list = snippets.get(review.product_id) || [];
+    if (list.length < 2) list.push({
+      rating: Number(review.rating),
+      text: String(review.review_text || "").slice(0, 500),
+      created_at: review.created_at
+    });
+    snippets.set(review.product_id, list);
+  }
+
+  return respond({
+    store: {
+      name: business.name,
+      slug: business.storefront_slug,
+      currency: business.currency,
+      tagline: business.storefront_tagline || "",
+      announcement: business.storefront_announcement || "",
+      theme_color: /^#[0-9a-fA-F]{6}$/.test(business.storefront_theme_color || "") ? business.storefront_theme_color : "#175cd3",
+      logo_url: business.storefront_logo_url || "",
+      contact_phone: business.storefront_contact_phone || ""
+    },
+    products: (products || []).map((product) => {
+      const stats = ratingMap.get(product.id);
+      return {
+        id: product.id,
+        name: product.name,
+        description: product.description || "",
+        price: Number(product.price),
+        stock: Number(product.stock),
+        in_stock: Number(product.stock) > 0,
+        category: product.category || "Other",
+        average_rating: stats?.count ? Number((stats.sum / stats.count).toFixed(1)) : null,
+        review_count: stats?.count || 0,
+        recent_reviews: snippets.get(product.id) || []
+      };
+    })
+  });
+});
