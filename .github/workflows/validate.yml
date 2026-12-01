@@ -40,6 +40,7 @@ jobs:
           deno check supabase/functions/integrations-token-refresh/index.ts
           deno check supabase/functions/integrations-facebook-pages/index.ts
           deno check supabase/functions/integrations-whatsapp-assets/index.ts
+          deno check supabase/functions/integrations-whatsapp-complete/index.ts
           deno check supabase/functions/integrations-meta-webhook/index.ts
       - name: Test customer portal helpers
         run: deno test supabase/functions/customer-portal/helpers_test.ts
