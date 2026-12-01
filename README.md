@@ -121,3 +121,10 @@ The Finance workspace summarizes provider-verified customer receipts, recorded e
 ## Subscription and billing foundation
 
 The Plans & Billing page displays a workspace's subscription plan, status, provisional AI allowance, usage counts and billing history. The database provides a public-to-signed-in plan catalogue, one subscription record per business and a workspace-scoped invoice history. Existing and newly created businesses receive the Free plan by default. Browser clients have read-only access to subscription and invoice records; only trusted server-side billing services can change plans or write invoices. Paid plan prices are intentionally unset and upgrade buttons remain disabled until subscription checkout, verified payment webhooks, plan pricing and refund/cancellation handling are completed. No subscription payments are collected in this release. Apply `supabase/subscriptions-billing.sql` to provision the tables and policies.
+
+
+## Platform owner administration
+
+A restricted, read-only platform overview is available at `platform-admin.html`. It calls `get_platform_admin_overview()`, which checks the authenticated user's UUID against `private.platform_admins` before returning aggregate platform counts. The allowlist table is in a non-exposed `private` schema and is not readable or writable by browser roles. No email, user metadata, or client-side flag grants administrator access.
+
+**Bootstrap is intentionally manual:** after the platform owner has created and verified their account, a project owner must add that account's UUID to `private.platform_admins` using the Supabase SQL editor. Do not expose an admin-bootstrap RPC to public users. The page is read-only; account suspension, refunds, plan overrides and cross-business support actions are not implemented.
