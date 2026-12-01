@@ -149,3 +149,13 @@ The public storefront displays up to two recent written reviews per product, alo
 - Database verification confirms all 33 public tables have RLS enabled and the anonymous role has no direct SELECT or INSERT grants on those tables.
 - Security, performance and health checks currently report no critical security findings and no performance or health findings. Authenticated `SECURITY DEFINER` RPC warnings remain intentionally protected by in-function authentication and business-role checks; trigger/service-only functions are not executable by authenticated users.
 - GitHub Actions now checks browser JavaScript syntax and verifies local scripts, stylesheets, icons, manifests and internal HTML page links. Latest run: **passed** (run ID `46726036119`).
+
+
+
+## Public endpoint abuse protection and review privacy
+
+- Public storefront review excerpts are filtered to mask email addresses and phone-like contact details before being returned to visitors. Moderation remains required before publication.
+- Public storefront checkout and public order tracking now use a shared, database-backed fixed-window rate limiter instead of per-instance in-memory counters. The Edge Functions hash the connecting IP before sending it to the database; raw IP addresses are not stored in the rate-limit table.
+- The `edge_rate_limits` table has RLS enabled and no direct Data API access for anonymous or authenticated users. Only the service role can execute the atomic rate-limit RPC. Expired buckets are pruned opportunistically.
+- Limits: 6 checkout attempts per IP per 60-second window; 20 order-status lookups per IP per 60-second window. Database rate-limit failures fail closed with a temporary service error.
+- The rate limiter uses fixed windows, so a boundary can allow a burst across adjacent windows. Add CAPTCHA/Turnstile or a dedicated distributed limiter before a high-traffic public launch.
