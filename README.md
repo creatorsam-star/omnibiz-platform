@@ -72,3 +72,7 @@ Early development preview.
 
 ## Expense tracking
 The Expenses workspace records dated business spending by category, payment method, reference and notes. Cloud records are isolated by business using row-level security: owners/admins can edit or delete, while owner/admin/staff can create and all workspace members can read. Local preview mode stores demo expenses in this browser. CSV export and date/category/search filters are included. Apply `supabase/expenses.sql` to provision the table and policies.
+
+
+## Product cost and profit tracking
+Products now support a unit purchase cost. New manually created and storefront order lines save a unit-cost snapshot so later price changes do not rewrite historical cost data. Reports calculate captured product costs, known-cost gross profit and a known-cost result after recorded expenses. Existing historical order lines created before this feature have no cost snapshot and are excluded from captured costs; enter product costs for future orders. These figures are management estimates, not formal accounting statements.
