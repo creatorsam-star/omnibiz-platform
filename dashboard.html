@@ -25,7 +25,7 @@
       <div><span class="eyebrow">YOUR WORKSPACE</span><h1>Business dashboard</h1><p>A live summary of the information saved in this browser.</p></div>
       <a class="button" href="products.html">＋ Add a product</a>
     </section>
-    <section class="dashboard-notice" role="note"><strong>Preview storage:</strong> Your records currently stay in this browser on this device. They are not yet backed up online or shared with other devices. Avoid using this preview for confidential customer information.</section>
+    <section class="dashboard-notice" id="dashboardNotice" role="note"><strong>Preview storage:</strong> Your records currently stay in this browser on this device. They are not yet backed up online or shared with other devices. Avoid using this preview for confidential customer information.</section>
     <section class="dashboard-metrics" aria-label="Business totals">
       <article class="dash-card"><span>Products</span><strong id="totalProducts">0</strong><small id="stockSummary">0 units in stock</small></article>
       <article class="dash-card"><span>Orders</span><strong id="totalOrders">0</strong><small id="pendingOrders">0 pending</small></article>
@@ -51,6 +51,6 @@
     <p class="dashboard-footnote">Dashboard figures are calculated from the records on this device. Payment entries are manual records, not proof of a bank transaction or live checkout.</p>
   </main>
   <footer><strong>OmniBiz</strong><span>Business, simplified.</span><small>Early development preview · 2026</small></footer>
-  <script src="dashboard.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="dashboard.js"></script>
 </body>
 </html>
