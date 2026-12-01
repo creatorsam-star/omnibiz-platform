@@ -1,4 +1,4 @@
-const CACHE = "omnibiz-shell-v29";
+const CACHE = "omnibiz-shell-v30";
 const ASSETS = [
   "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./workspaces.html", "./support.html", "./products.html", "./orders.html", "./inventory.html", "./finance.html", "./billing.html", "./platform-admin.html",
   "./inventory.html", "./customers.html", "./payments.html", "./expenses.html", "./deliveries.html", "./settings.html", "./auth.html", "./ai-studio.html", "./marketing.html",
@@ -6,7 +6,7 @@ const ASSETS = [
   "./app.js", "./dashboard.js", "./analytics.js", "./team.js", "./join-team.js", "./workspaces.js", "./support.js", "./products.js", "./orders.js",
   "./inventory.js", "./finance.js", "./billing.js", "./platform-admin.js", "./customers.js", "./payments.js", "./expenses.js", "./deliveries.js", "./settings.js", "./auth.js", "./ai-studio.js", "./marketing.js",
   "./setup.js", "./receipt.js", "./store.js", "./storefront-admin.js", "./track-order.js", "./customer-portal.js", "./reviews.js", "./cloud-store.js", "./supabase-config.js",
-  "./export-utils.js", "./manifest.webmanifest", "./icons/omnibiz.svg"
+  "./export-utils.js", "./mobile-shell.js", "./manifest.webmanifest", "./icons/omnibiz.svg"
 ];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
