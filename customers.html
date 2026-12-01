@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101828">
   <title>Customers — OmniBiz</title>
-  <link rel="stylesheet" href="styles.css"><style>.customer-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.customer-insight-grid article{border:1px solid var(--line);border-radius:10px;padding:13px;background:#f8f9fc}.customer-insight-grid small{display:block;color:var(--muted)}.customer-insight-grid strong{display:block;margin-top:5px;font-size:1.1rem}@media(max-width:480px){.customer-insight-grid{grid-template-columns:1fr}}</style>
+  <link rel="stylesheet" href="styles.css"><style>.customer-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.customer-insight-grid article{border:1px solid var(--line);border-radius:10px;padding:13px;background:#f8f9fc}.customer-insight-grid small{display:block;color:var(--muted)}.customer-insight-grid strong{display:block;margin-top:5px;font-size:1.1rem}@media(max-width:480px){.customer-insight-grid{grid-template-columns:1fr}} .customer-crm-editor{margin:20px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fafbff}.customer-crm-editor h3{margin-top:0}.customer-form{display:grid;gap:10px}.customer-form label{display:grid;gap:5px}.customer-form input,.customer-form textarea,.search-input{padding:9px;border:1px solid var(--line);border-radius:8px;min-width:0}.product-list-head{flex-wrap:wrap}@media(max-width:560px){#customerSegment{width:100%}}</style>
 </head>
 <body class="app-page">
   <header class="topbar">
@@ -25,18 +25,19 @@
         <label>Full name<input name="name" id="customerFullName" required maxlength="80" placeholder="Customer's full name"></label>
         <label>Phone number<input name="phone" type="tel" maxlength="30" placeholder="e.g. 08012345678"></label>
         <label>Email address<input name="email" type="email" maxlength="120" placeholder="name@example.com"></label>
-        <label>Notes<textarea name="notes" rows="2" maxlength="300" placeholder="Optional notes"></textarea></label>
+        <label>Notes<textarea name="notes" rows="2" maxlength="1000" placeholder="Optional notes"></textarea></label>
+        <label>Tags (comma separated)<input name="tags" maxlength="250" placeholder="VIP, wholesale, regular"></label>
         <button class="button" type="submit">Save customer</button>
       </form>
     </section>
     <section class="product-panel">
-      <div class="product-list-head"><div><h2>Customer list</h2><p id="customerCount">0 customers</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button><input class="search-input" id="customerSearch" type="search" placeholder="Search customers…" aria-label="Search customers"></div>
-      <div class="table-scroll"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Orders</th><th>Action</th></tr></thead><tbody id="customerRows"><tr><td colspan="5" class="empty-state">No customers yet. Add your first customer above.</td></tr></tbody></table></div>
+      <div class="product-list-head"><div><h2>Customer list</h2><p id="customerCount">0 customers</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button><input class="search-input" id="customerSearch" type="search" placeholder="Search name, phone, email or tag…" aria-label="Search customers"><select id="customerSegment" class="search-input" aria-label="Filter customer segment"><option value="all">All customers</option><option value="repeat">Repeat customers</option><option value="new">No orders yet</option><option value="due">Follow-up due</option><option value="upcoming">Upcoming follow-ups</option></select></div>
+      <div class="table-scroll"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Tags</th><th>Orders</th><th>Action</th></tr></thead><tbody id="customerRows"><tr><td colspan="6" class="empty-state">No customers yet. Add your first customer above.</td></tr></tbody></table></div>
       <p class="storage-note">Customer information is private to your workspace when signed in. Local preview records remain on this device only.</p>
     </section>
     <section class="product-panel" id="customerDetails" hidden>
       <div class="product-list-head"><div><h2 id="detailName">Customer details</h2><p id="detailContact"></p></div><button class="text-button" id="closeDetails" type="button">Close</button></div>
-      <div class="customer-insight-grid"><article><small>Total orders</small><strong id="customerOrderTotal">0</strong></article><article><small>Verified spend</small><strong id="customerVerifiedSpend">₦0</strong></article><article><small>Last order</small><strong id="customerLastOrder">—</strong></article></div><h3 class="history-title">Order history</h3>
+      <div class="customer-insight-grid"><article><small>Total orders</small><strong id="customerOrderTotal">0</strong></article><article><small>Verified spend</small><strong id="customerVerifiedSpend">₦0</strong></article><article><small>Last order</small><strong id="customerLastOrder">—</strong></article></div><section class="customer-crm-editor"><h3>Customer follow-up</h3><form id="customerEditForm" class="customer-form"><label>Full name<input id="editCustomerName" maxlength="80" required></label><label>Phone<input id="editCustomerPhone" type="tel" maxlength="30"></label><label>Email<input id="editCustomerEmail" type="email" maxlength="120"></label><label>Notes<textarea id="editCustomerNotes" rows="2" maxlength="1000"></textarea></label><label>Tags (comma separated)<input id="editCustomerTags" maxlength="250" placeholder="VIP, wholesale, regular"></label><label>Follow-up date and time<input id="editFollowUpAt" type="datetime-local"></label><label>Follow-up note<input id="editFollowUpNote" maxlength="500" placeholder="What should you discuss?"></label><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="button" type="submit">Save customer details</button><button class="button button-small" type="button" id="markContacted">Mark as contacted today</button></div></form><p id="customerCrmStatus" class="storage-note" role="status"></p></section><h3 class="history-title">Order history</h3>
       <div id="historyList" class="history-list"></div>
     </section>
   </main>
