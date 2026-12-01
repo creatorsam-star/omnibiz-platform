@@ -2,42 +2,50 @@
 
 OmniBiz is a mobile-friendly business management platform in active development, starting with Nigerian small businesses and NGN currency.
 
-## Current repository features
+## Current features
 
-- Responsive marketing homepage and business dashboard preview.
-- Product, order, customer and payment-record modules (currently browser-local demo storage).
-- Supabase sign-in and account creation foundation.
+- Responsive marketing homepage, account page and business dashboard.
+- Supabase email/password sign-in and account creation foundation.
 - Business workspace creation through a database RPC.
-- PostgreSQL schema with row-level security (RLS), tenant membership and business reference checks.
-- Setup page with a safe connection check.
+- Cloud-backed product, customer, order and payment-bookkeeping records for signed-in users.
+- Local browser demo fallback when no Supabase session is active.
+- PostgreSQL schema with row-level security (RLS), tenant membership and business-reference checks.
 
 ## Connect Supabase
 
 1. Create a Supabase project.
-2. Open `supabase-config.js` and add your Project URL and publishable key (or legacy anon key).
+2. Add the Project URL and publishable key (or legacy anon key) to `supabase-config.js`.
 3. In the Supabase SQL Editor, run the complete `supabase/schema.sql` file.
-4. Open `setup.html` and use **Check again**.
-5. Open `auth.html` to create an account. If email confirmation is enabled, confirm the email and then sign in; the app will finish creating the business workspace.
+4. Open `setup.html` and select **Check again**.
+5. Open `auth.html` to create an account. If email confirmation is enabled, confirm the email and then sign in.
 
-Only the Project URL and publishable/anon key may be used in browser code. Never commit a database password, service_role key, secret key, payment-provider secret, OTP or user credential. RLS must remain enabled.
+Only the Project URL and publishable/anon key may be used in browser code. Never commit a database password, service_role key, secret key, payment-provider secret, OTP or user credential. Keep RLS enabled.
 
-## Current limitations — important
+## Cloud data behaviour
 
-- Products, orders, customers, payment records and dashboard figures still use browser localStorage. They are not cloud-synchronised, backed up or shared across devices yet.
-- Supabase authentication and business-workspace creation are a foundation, not a completed multi-tenant production release.
-- No live card or bank-transfer collection, bank connection or automatic payment verification is implemented.
-- Payment records are manual bookkeeping entries, not evidence that a transfer or card payment settled.
+- Signed-in users with a configured project and an existing business workspace read and write products, customers, orders and payment bookkeeping records in Supabase.
+- The dashboard loads its totals from the signed-in user's workspace.
+- When no valid session is present, the modules use local browser demo storage.
+- Existing local demo records are not automatically migrated into Supabase. Export/copy and migration tooling must be added before users rely on old local records.
+- The current workspace selector loads the first business returned for the signed-in user. Multi-business switching and team invitations are future work.
+- Payment entries are manual bookkeeping records only. They are not proof that money was received.
+
+## Important limitations
+
+- This is an early development build, not a production-ready service. Do not store confidential, regulated or high-risk customer information yet.
+- No live card or bank-transfer collection, bank connection, automatic payment verification, receipts or settlement reconciliation is implemented.
+- Cloud sync depends on correct project configuration, schema installation, email authentication settings and RLS.
+- Before real customer data is used, complete automated tests, deeper RLS/security review, backups, data export, audit logs, rate limits, error handling and production deployment checks.
 - Do not enter card numbers, PINs, passwords, OTPs or banking login details.
-- Before real customer data is used, complete cloud CRUD integration, security testing, backup planning, error handling and deployment checks.
 
 ## Development roadmap
 
 1. Responsive frontend modules — prototype completed.
-2. Supabase account and tenant database foundation — implemented; requires project configuration and SQL setup.
-3. Cloud-backed products, customers, orders and dashboard.
+2. Supabase account and tenant database foundation — implemented.
+3. Cloud CRUD for products, customers, orders, payment bookkeeping and dashboard — initial integration implemented; requires end-to-end testing.
 4. Verified payment-provider checkout and server-side webhooks, subject to provider availability and merchant approval.
 5. Optional WhatsApp, Instagram, Facebook, Shopify, Google Drive and other supported integrations.
-6. Automated tests, production deployment, backups and monitoring.
+6. Automated tests, production deployment, backups, monitoring and multi-business/team support.
 
 ## Cost approach
 
@@ -45,4 +53,4 @@ The project is being developed with free tools and free tiers wherever possible.
 
 ## Status
 
-Early development preview. Not production-ready and not yet suitable for confidential or regulated customer data.
+Early development preview. Not yet production-ready.
