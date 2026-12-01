@@ -77,7 +77,11 @@ as $$
 declare target_order uuid;
 declare current_status text;
 begin
-  target_order := case when tg_op = 'DELETE' then old.order_id else new.order_id end;
+  if tg_op = 'DELETE' then
+    target_order := old.order_id;
+  else
+    target_order := new.order_id;
+  end if;
   select status into current_status from public.orders where id = target_order;
   if current_status = 'completed' then
     raise exception 'Items on a completed order cannot be changed';
@@ -89,5 +93,10 @@ $$;
 
 drop trigger if exists protect_completed_order_items on public.order_items;
 create trigger protect_completed_order_items
-before update or delete on public.order_items
+before insert or update or delete on public.order_items
 for each row execute function public.protect_completed_order_items();
+
+
+-- Trigger functions are invoked by PostgreSQL triggers, not directly through the API.
+revoke all on function public.deduct_order_stock_on_completion() from public, anon, authenticated;
+revoke all on function public.protect_completed_order_items() from public, anon, authenticated;
