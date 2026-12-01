@@ -36,21 +36,27 @@ create policy "Workspace managers update reviews" on public.product_reviews for 
 grant select on public.customer_loyalty_accounts,public.customer_loyalty_ledger,public.product_reviews to authenticated;
 grant update(moderation_status) on public.product_reviews to authenticated;
 create or replace function public.award_customer_loyalty_points()
-returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
-declare v_customer uuid; v_points integer;
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $
+declare v_customer uuid; v_points integer; v_ledger_id uuid;
 begin
  if new.status='verified' and (tg_op='INSERT' or old.status is distinct from 'verified') and new.order_id is not null then
   select o.customer_id into v_customer from public.orders o where o.id=new.order_id and o.business_id=new.business_id;
   if v_customer is not null then
    v_points:=floor(new.amount/100)::integer;
    if v_points>0 then
-    insert into public.customer_loyalty_accounts(customer_id,business_id,points_balance,lifetime_points) values(v_customer,new.business_id,v_points,v_points)
-    on conflict(customer_id) do update set points_balance=public.customer_loyalty_accounts.points_balance+excluded.points_balance,lifetime_points=public.customer_loyalty_accounts.lifetime_points+excluded.lifetime_points,updated_at=now();
-    insert into public.customer_loyalty_ledger(business_id,customer_id,payment_id,points,reason) values(new.business_id,v_customer,new.id,v_points,'Points for verified payment') on conflict(payment_id) do nothing;
+    insert into public.customer_loyalty_ledger(business_id,customer_id,payment_id,points,reason)
+    values(new.business_id,v_customer,new.id,v_points,'Points for verified payment')
+    on conflict(payment_id) do nothing returning id into v_ledger_id;
+    if v_ledger_id is not null then
+     insert into public.customer_loyalty_accounts(customer_id,business_id,points_balance,lifetime_points)
+     values(v_customer,new.business_id,v_points,v_points)
+     on conflict(customer_id) do update set points_balance=public.customer_loyalty_accounts.points_balance+excluded.points_balance,
+      lifetime_points=public.customer_loyalty_accounts.lifetime_points+excluded.lifetime_points,updated_at=now();
+    end if;
    end if;
   end if;
  end if; return new;
-end; $$;
+end; $;
 revoke all on function public.award_customer_loyalty_points() from public,anon,authenticated;
 drop trigger if exists award_customer_loyalty_after_payment on public.payment_records;
 create trigger award_customer_loyalty_after_payment after insert or update of status on public.payment_records for each row execute function public.award_customer_loyalty_points();
