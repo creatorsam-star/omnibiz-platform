@@ -4,7 +4,8 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 
 ## Current features
 
-- Responsive website and dashboard with business reports and analytics (revenue, order statuses, product sales, payment methods and CSV export).\n- Workspace team management with email-bound, seven-day invitation links and owner/admin/staff/viewer roles, plus a workspace switcher for people who belong to multiple businesses.
+- Responsive website and dashboard with business reports and analytics (revenue, order statuses, product sales, payment methods and CSV export).
+- Workspace team management with email-bound, seven-day invitation links and owner/admin/staff/viewer roles, plus a workspace switcher for people who belong to multiple businesses.
 - Supabase email/password authentication and business workspaces.
 - Cloud-backed products, customers, orders and payment bookkeeping.
 - Paystack checkout-link initialization for card and bank transfer, with signed webhook verification (test credentials and end-to-end tests still required).
@@ -24,7 +25,10 @@ The following database SQL modules have been applied to the connected project:
 - `supabase/security-hardening.sql`
 - `supabase/stock-management.sql`
 - `supabase/inventory-fulfilment.sql`
-- `supabase/storefront-foundation.sql`\n- `supabase/storefront-stock-reservations.sql`\n- `supabase/delivery-management.sql`\n- `supabase/team-invitations.sql`
+- `supabase/storefront-foundation.sql`
+- `supabase/storefront-stock-reservations.sql`
+- `supabase/delivery-management.sql`
+- `supabase/team-invitations.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
 All nine public application tables have RLS enabled.
