@@ -10,7 +10,8 @@ create table if not exists public.support_tickets (
  created_by uuid not null references auth.users(id),
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now(),
- resolved_at timestamptz
+ resolved_at timestamptz,
+ customer_user_id uuid references auth.users(id) on delete set null
 );
 create table if not exists public.support_ticket_messages (
  id uuid primary key default gen_random_uuid(),
@@ -18,9 +19,13 @@ create table if not exists public.support_ticket_messages (
  business_id uuid not null references public.businesses(id) on delete cascade,
  sender_id uuid not null references auth.users(id) on delete cascade,
  message text not null check(length(trim(message)) between 1 and 5000),
+ sender_type text not null default 'staff' check(sender_type in ('staff','customer')),
+ is_public boolean not null default false,
  created_at timestamptz not null default now()
 );
 create index if not exists support_tickets_business_status_idx on public.support_tickets(business_id,status,updated_at desc);
+create index if not exists support_tickets_customer_user_idx on public.support_tickets(customer_user_id,updated_at desc) where customer_user_id is not null;
+create index if not exists support_tickets_customer_idx on public.support_tickets(customer_id,updated_at desc) where customer_id is not null;
 create index if not exists support_ticket_messages_ticket_idx on public.support_ticket_messages(ticket_id,created_at);
 alter table public.support_tickets enable row level security;
 alter table public.support_ticket_messages enable row level security;
