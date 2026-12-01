@@ -9,6 +9,7 @@ OmniBiz is a mobile-friendly business management platform in active development,
 - Business workspace creation through a database RPC.
 - Cloud-backed product, customer, order and payment-bookkeeping records for signed-in users.
 - CSV exports for products, orders, customers, payment records and the seven-day sales report.
+- Printable order receipts for cloud orders and local demo orders, with a clear notice that an order receipt is not proof of verified payment.
 - Local browser demo fallback when no Supabase session is active.
 - PostgreSQL schema with row-level security (RLS), tenant membership and business-reference checks.
 
@@ -38,7 +39,7 @@ After applying `supabase/schema.sql`, also run `supabase/security-hardening.sql`
 ## Important limitations
 
 - This is an early development build, not a production-ready service. Do not store confidential, regulated or high-risk customer information yet.
-- No live card or bank-transfer collection, bank connection, automatic payment verification, receipts or settlement reconciliation is implemented.
+- No live card or bank-transfer collection, bank connection, automatic payment verification or settlement reconciliation is implemented. Receipts are printable order summaries only.
 - Cloud sync depends on correct project configuration, schema installation, email authentication settings and RLS.
 - Before real customer data is used, complete automated tests, deeper RLS/security review, backups, data export, audit logs, rate limits, error handling and production deployment checks.
 - Do not enter card numbers, PINs, passwords, OTPs or banking login details.
@@ -49,9 +50,9 @@ After applying `supabase/schema.sql`, also run `supabase/security-hardening.sql`
 2. Supabase account and tenant database foundation — implemented.
 3. Cloud CRUD for products, customers, orders, payment bookkeeping and dashboard — initial integration implemented; requires end-to-end testing.
 4. Profile and business settings — initial page implemented; requires end-to-end testing.
-4. Verified payment-provider checkout and server-side webhooks, subject to provider availability and merchant approval.
-5. Optional WhatsApp, Instagram, Facebook, Shopify, Google Drive and other supported integrations.
-6. Automated tests, production deployment, backups, monitoring and multi-business/team support.
+5. Verified payment-provider checkout and server-side webhooks, subject to provider availability and merchant approval.
+6. Optional WhatsApp, Instagram, Facebook, Shopify, Google Drive and other supported integrations.
+7. Automated tests, production deployment, backups, monitoring and multi-business/team support.
 
 ## Cost approach
 
