@@ -1,67 +1,12 @@
 (() => {
-  const KEYS = {
-    products: "omnibiz-demo-products-v1",
-    orders: "omnibiz-demo-orders-v1",
-    customers: "omnibiz-demo-customers-v1",
-    payments: "omnibiz-payment-records-v1"
-  };
-  function read(key) {
-    try {
-      const value = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(value) ? value : [];
-    } catch { return []; }
-  }
-  const money = value => new Intl.NumberFormat("en-NG", {
-    style: "currency", currency: "NGN", maximumFractionDigits: 2
-  }).format(Number(value) || 0);
-  const products = read(KEYS.products);
-  const orders = read(KEYS.orders);
-  const customers = read(KEYS.customers);
-  const payments = read(KEYS.payments);
-  const totalUnits = products.reduce((sum, item) => sum + (Number(item.stock) || 0), 0);
-  const pending = orders.filter(order => ["Pending", "Processing"].includes(order.status)).length;
-  const paymentTotal = payments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-
-  document.getElementById("totalProducts").textContent = products.length;
-  document.getElementById("stockSummary").textContent = totalUnits + " units in stock";
-  document.getElementById("totalOrders").textContent = orders.length;
-  document.getElementById("pendingOrders").textContent = pending + " pending or processing";
-  document.getElementById("totalCustomers").textContent = customers.length;
-  document.getElementById("totalPayments").textContent = money(paymentTotal);
-  document.getElementById("paymentCount").textContent = payments.length + " records · manual tracking";
-
-  const orderBody = document.getElementById("recentOrders");
-  orderBody.replaceChildren();
-  if (!orders.length) {
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 4; cell.className = "empty-state"; cell.textContent = "No orders recorded yet.";
-    row.append(cell); orderBody.append(row);
-  } else {
-    orders.slice(0, 6).forEach(order => {
-      const row = document.createElement("tr");
-      [order.reference || "—", order.customer || "—", money(order.amount), order.status || "—"].forEach(value => {
-        const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
-      });
-      orderBody.append(row);
-    });
-  }
-
-  const lowStock = document.getElementById("lowStock");
-  lowStock.replaceChildren();
-  const lowItems = products.filter(item => Number(item.stock) <= 5).sort((a,b) => Number(a.stock)-Number(b.stock)).slice(0, 8);
-  if (!lowItems.length) {
-    const item = document.createElement("li");
-    item.className = "empty-state";
-    item.textContent = products.length ? "No low-stock products (threshold: 5 units)." : "No products recorded yet.";
-    lowStock.append(item);
-  } else {
-    lowItems.forEach(product => {
-      const item = document.createElement("li");
-      const name = document.createElement("span"); name.textContent = product.name || "Unnamed product";
-      const stock = document.createElement("strong"); stock.className = "stock-warning";
-      stock.textContent = (Number(product.stock) || 0) + " left";
-      item.append(name, stock); lowStock.append(item);
-    });
-  }
+ const $=id=>document.getElementById(id),money=v=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(v)||0);
+ function local(k){try{const x=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
+ function render(products,orders,customers,payments,cloud){const units=products.reduce((s,p)=>s+(Number(p.stock)||0),0),pending=orders.filter(o=>["pending","processing","Pending","Processing"].includes(o.status)).length,total=payments.reduce((s,p)=>s+(Number(p.amount)||0),0);
+ $("totalProducts").textContent=products.length;$("stockSummary").textContent=units+" units in stock";$("totalOrders").textContent=orders.length;$("pendingOrders").textContent=pending+" pending or processing";$("totalCustomers").textContent=customers.length;$("totalPayments").textContent=money(total);$("paymentCount").textContent=payments.length+" records · "+(cloud?"cloud bookkeeping":"manual tracking");
+ const body=$("recentOrders");body.replaceChildren();if(!orders.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="empty-state";td.textContent="No orders recorded yet.";tr.append(td);body.append(tr)}else orders.slice(0,6).forEach(o=>{const tr=document.createElement("tr");[o.reference||"—",o.customer_name||o.customer||"—",money(o.total??o.amount),o.status||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});body.append(tr)});
+ const list=$("lowStock");list.replaceChildren();const low=products.filter(p=>Number(p.stock)<=Number(p.low_stock_threshold??5)).sort((a,b)=>Number(a.stock)-Number(b.stock)).slice(0,8);if(!low.length){const li=document.createElement("li");li.className="empty-state";li.textContent=products.length?"No low-stock products.":"No products recorded yet.";list.append(li)}else low.forEach(p=>{const li=document.createElement("li"),n=document.createElement("span"),s=document.createElement("strong");n.textContent=p.name;s.className="stock-warning";s.textContent=p.stock+" left";li.append(n,s);list.append(li)});
+ const notice=$("dashboardNotice");if(notice){notice.textContent=cloud?"Cloud connected: figures below are loaded from your OmniBiz Supabase workspace.":"Preview storage: records are stored in this browser only. Sign in and configure Supabase to use cloud records.";notice.classList.toggle("dashboard-notice-cloud",cloud)}
+ }
+ async function start(){try{const ctx=await window.OmniBizCloud.context();if(ctx){const tables=["products","orders","customers","payment_records"];const results=await Promise.all(tables.map(t=>ctx.client.from(t).select("*").eq("business_id",ctx.business.id).order("created_at",{ascending:false})));const err=results.find(r=>r.error);if(err)throw err.error;const [p,o,c,pay]=results.map(r=>r.data);render(p,o,c,pay,true)}else render(local("omnibiz-demo-products-v1"),local("omnibiz-demo-orders-v1"),local("omnibiz-demo-customers-v1"),local("omnibiz-payment-records-v1"),false)}catch(e){const n=$("dashboardNotice");if(n)n.textContent="Could not load cloud dashboard: "+e.message;render(local("omnibiz-demo-products-v1"),local("omnibiz-demo-orders-v1"),local("omnibiz-demo-customers-v1"),local("omnibiz-payment-records-v1"),false)}}
+ start();
 })();
