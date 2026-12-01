@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <title>Orders — OmniBiz</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">OmniBiz</a>
+    <nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a></nav>
+    <a class="button button-small" href="index.html">Home</a>
+  </header>
+  <main class="product-wrap">
+    <div class="product-heading">
+      <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Orders</h1><p>Create orders and keep track of fulfilment.</p></div>
+      <span class="status">● Local demo</span>
+    </div>
+    <section class="product-panel">
+      <h2>Create an order</h2>
+      <form id="orderForm" class="order-form">
+        <label>Customer name<input id="customerName" name="customer" required maxlength="80" placeholder="Customer's name"></label>
+        <label>Item / description<input id="orderItem" name="item" required maxlength="100" placeholder="What did they order?"></label>
+        <label>Amount (₦)<input id="orderAmount" name="amount" type="number" min="0" step="0.01" required placeholder="e.g. 15000"></label>
+        <label>Order status<select id="orderStatus" name="status"><option>Pending</option><option>Processing</option><option>Completed</option><option>Cancelled</option></select></label>
+        <button class="button" type="submit">Create order</button>
+      </form>
+    </section>
+    <section class="product-panel">
+      <div class="product-list-head"><div><h2>Order list</h2><p id="orderCount">0 orders</p></div><button class="text-button" id="clearOrders" type="button">Clear demo orders</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderRows"><tr><td colspan="6" class="empty-state">No orders yet. Create your first order above.</td></tr></tbody></table></div>
+      <p class="storage-note">Demo notice: orders are saved only in this browser on this device. No customer notifications, online sync or payment collection are connected yet.</p>
+    </section>
+  </main>
+  <script src="orders.js"></script>
+</body>
+</html>
