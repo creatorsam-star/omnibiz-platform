@@ -7,6 +7,8 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 - Responsive website and dashboard.
 - Supabase email/password authentication and business workspaces.
 - Cloud-backed products, customers, orders and payment bookkeeping.
+- Paystack checkout-link initialization for card and bank transfer, with signed webhook verification (test credentials and end-to-end tests still required).
+- Public storefront foundation: business store slug, enable/disable controls, per-product publishing and a public catalogue endpoint/page.
 - Product stock adjustments, low-stock alerts and CSV exports.
 - Order receipts and seven-day completed-sales reporting.
 - Inventory deduction when a linked order is completed, with a stock movement audit trail and insufficient-stock protection.
@@ -22,6 +24,7 @@ The following database migrations have been applied to the connected project:
 - `supabase/security-hardening.sql`
 - `supabase/stock-management.sql`
 - `supabase/inventory-fulfilment.sql`
+- `supabase/storefront-foundation.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
 All nine public application tables have RLS enabled.
@@ -43,7 +46,8 @@ A GitHub Actions workflow at `.github/workflows/deploy.yml` deploys the static s
 
 - This is an early development build, not production-ready. Complete end-to-end testing and a deeper security review before storing real customer data.
 - Local demo records are not automatically migrated into the cloud.
-- Payment entries are manual bookkeeping records only. Live card/bank-transfer collection, webhook verification and settlement reconciliation are not implemented.
+- Paystack checkout functions are deployed, but live payment collection is not enabled until the business owner adds Paystack test secrets in Supabase Function Secrets and completes end-to-end tests. Never use live keys before testing and merchant verification.
+- The customer storefront currently displays published products only; cart, customer order submission and online checkout are still being built.
 - WhatsApp, Instagram, Facebook, Shopify, Google Drive and Stripe integrations are not connected yet.
 - Multi-business switching, team invitations, audit logging, backups, rate limits and production monitoring need further work.
 - Never enter card numbers, PINs, passwords, OTPs or banking login details into OmniBiz.
