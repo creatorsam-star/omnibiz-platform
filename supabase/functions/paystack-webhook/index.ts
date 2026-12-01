@@ -39,7 +39,20 @@ Deno.serve(async (req: Request) => {
   const { data: payment, error } = await admin.from("payment_records").select("id,business_id,order_id,amount,status").eq("reference", reference).maybeSingle();
   if (error) return reply({ error: "Could not locate payment record" }, 500);
   if (!payment) return reply({ received: true, ignored: true });
-  if (payment.status === "verified") return reply({ received: true, duplicate: true });
+  const syncOrderAfterPayment = async () => {
+    if (!payment.order_id) return null;
+    const { error: orderSyncError } = await admin.from("orders")
+      .update({ status: "processing" })
+      .eq("id", payment.order_id)
+      .eq("business_id", payment.business_id)
+      .eq("status", "pending");
+    return orderSyncError || null;
+  };
+  if (payment.status === "verified") {
+    const syncError = await syncOrderAfterPayment();
+    if (syncError) return reply({ error: "Payment is verified but order status could not be synchronized; retry webhook" }, 500);
+    return reply({ received: true, duplicate: true });
+  }
 
   const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), { headers: { Authorization: `Bearer ${paystackKey}` } });
   const verified = await verifyResponse.json().catch(() => ({}));
@@ -51,5 +64,7 @@ Deno.serve(async (req: Request) => {
   }
   const { error: updateError } = await admin.from("payment_records").update({ status: "verified", method: data.channel || "paystack", paid_at: data.paid_at || new Date().toISOString() }).eq("id", payment.id).neq("status", "verified");
   if (updateError) return reply({ error: "Payment verified but record update failed; retry webhook" }, 500);
-  return reply({ received: true, verified: true });
+  const syncError = await syncOrderAfterPayment();
+  if (syncError) return reply({ error: "Payment verified but order status could not be synchronized; retry webhook" }, 500);
+  return reply({ received: true, verified: true, order_updated: !!payment.order_id });
 });
