@@ -34,3 +34,20 @@
 @media(max-width:560px){.dashboard-wrap{margin-top:26px}.dashboard-heading{align-items:flex-start;flex-direction:column}.dashboard-nav{gap:12px;padding:12px 0}.dashboard-nav a{font-size:.84rem}.dash-card,.dash-panel{padding:15px}.dashboard-quicklinks{gap:8px}.dashboard-quicklinks a{padding:14px}}
 
 .sales-report{margin:20px 0}.sales-total{font-size:1.2rem;font-weight:800;color:#101828}.report-note{font-size:.86rem;color:#667085;margin:0 0 16px}.sales-chart{display:grid;gap:11px}.sales-day{display:grid;grid-template-columns:46px minmax(40px,1fr) minmax(82px,auto);align-items:center;gap:12px;font-size:.85rem}.sales-day>span{color:#667085}.sales-day strong{text-align:right;font-size:.82rem}.sales-track{height:12px;background:#f2f4f7;border-radius:20px;overflow:hidden}.sales-bar{height:100%;min-width:0;background:#635bff;border-radius:20px}@media(max-width:420px){.sales-day{grid-template-columns:38px minmax(35px,1fr) minmax(72px,auto);gap:7px}.sales-day strong{font-size:.74rem}}
+
+/* Small-screen dashboard navigation and touch-friendly layout */
+@media(max-width:760px){
+ .topbar{height:auto;min-height:66px;display:block;padding:9px 16px}
+ .topbar .brand{display:inline-block;margin:0 0 4px}
+ .topbar .dashboard-nav{display:flex;position:static;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;padding:8px 0 5px;margin:0;background:transparent;box-shadow:none;scrollbar-width:thin}
+ .topbar .dashboard-nav a{flex:0 0 auto;padding:7px 10px;border:1px solid #eaecf0;border-radius:999px;background:#fff}
+ .topbar .dashboard-nav a[aria-current=page]{background:#eef4ff;border-color:#b2ccff}
+ .dashboard-wrap{width:min(100% - 24px,1120px);margin:20px auto 42px}
+ .dashboard-metrics{gap:9px}
+ .dash-card{min-width:0;padding:13px}
+ .dash-card strong{font-size:clamp(1.25rem,6vw,1.8rem)}
+ .dashboard-quicklinks a{min-height:84px}
+ .panel-heading{align-items:flex-start;flex-wrap:wrap}
+ .sales-report .panel-heading>div:last-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+}
+@media(max-width:380px){.dashboard-metrics{grid-template-columns:1fr 1fr}.dashboard-quicklinks{grid-template-columns:1fr 1fr}.dash-card small{font-size:.72rem}}
