@@ -70,7 +70,7 @@ Deno.serve(async(req:Request)=>{
    admin.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at,support_ticket_messages(id,message,sender_type,is_public,created_at)").eq("business_id",customer.business_id).eq("customer_id",customer.id).eq("support_ticket_messages.is_public",true).order("updated_at",{ascending:false}).limit(30)
   ]);
   const ids=(orders||[]).map((o:any)=>o.id);const {data:payments}=ids.length?await admin.from("payment_records").select("order_id,status,method,paid_at").in("order_id",ids):{data:[]};
-  accounts.push({customer:{id:customer.id,name:customer.name},business,support_tickets:supportTickets||[],orders:(orders||[]).map((o:any)=>({...o,payments:(payments||[]).filter((p:any)=>p.order_id===o.id)})),loyalty:wallet||{points_balance:0,lifetime_points:0},ledger:ledger||[]});
+  accounts.push({business_id:customer.business_id,customer:{id:customer.id,name:customer.name},business,support_tickets:supportTickets||[],orders:(orders||[]).map((o:any)=>({...o,payments:(payments||[]).filter((p:any)=>p.order_id===o.id)})),loyalty:wallet||{points_balance:0,lifetime_points:0},ledger:ledger||[]});
  }
  return reply({email,accounts});
 });
