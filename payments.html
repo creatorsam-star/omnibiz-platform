@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101828">
 <title>Payments — OmniBiz</title><link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body class="app-page">
 <header class="topbar"><a class="brand" href="index.html">OmniBiz</a>
@@ -25,4 +26,5 @@
 <p class="storage-note">Linked orders help reconcile money received against sales. “Recorded” means entered manually; it is not bank or gateway verification. Do not enter card numbers, PINs, passwords, OTPs or banking login details here.</p>
 </section>
 <section class="product-panel"><h2>Paystack hosted checkout</h2><p>OmniBiz has a server-side Paystack checkout integration for eligible card and bank-transfer payments. To collect payment for an existing order, open Orders and use <strong>Payment link</strong> to create a secure hosted checkout URL for the customer. Public storefront customers can also check out directly.</p><p><strong>Setup status:</strong> Test-mode Paystack credentials and a successful end-to-end test are still required before payment collection can be enabled. Never place secret API keys in browser code or GitHub.</p><a class="button button-small" href="orders.html">Open Orders</a> <a class="text-button" href="docs/payments-integration.md">Payment setup guide</a></section>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="export-utils.js"></script><script src="payments.js"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="export-utils.js"></script><script src="payments.js"></script>  <script src="mobile-shell.js"></script>
+</body></html>
