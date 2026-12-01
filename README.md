@@ -19,12 +19,12 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 
 The repository is already configured with the OmniBiz Supabase project URL and a browser-safe publishable key in `supabase-config.js`. The key is intended for frontend use; Row-Level Security (RLS) protects business records.
 
-The following database migrations have been applied to the connected project:
+The following database SQL modules have been applied to the connected project:
 - `supabase/schema.sql`
 - `supabase/security-hardening.sql`
 - `supabase/stock-management.sql`
 - `supabase/inventory-fulfilment.sql`
-- `supabase/storefront-foundation.sql`
+- `supabase/storefront-foundation.sql`\n- `supabase/storefront-stock-reservations.sql`\n- `supabase/delivery-management.sql`\n- `supabase/team-invitations.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
 All nine public application tables have RLS enabled.
