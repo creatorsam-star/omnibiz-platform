@@ -30,7 +30,7 @@
     <section class="product-panel">
       <div class="product-list-head"><div><h2>Your products</h2><p id="productCount">0 products</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button><button class="text-button" id="clearProducts" type="button">Clear demo list</button></div>
       <div class="table-scroll"><table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Action</th></tr></thead><tbody id="productRows"><tr><td colspan="4" class="empty-state">No products yet. Add your first product above.</td></tr></tbody></table></div>
-      <p class="storage-note">Demo notice: products are saved only in this browser on this device. They are not yet synced to an online account or database.</p>
+      <p class="storage-note">Use + and − to adjust stock one unit at a time. Low-stock alerts use a default threshold of 5 units. Cloud stock changes require the stock-management SQL migration.</p>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="export-utils.js"></script><script src="products.js"></script>
