@@ -64,6 +64,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const provider = String(body.provider ?? "");
     const businessId = String(body.business_id ?? "");
+    const prepareOnly = body.prepare_only === true;
     if (!providers.includes(provider) || !/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "invalid_provider_or_business" }, 400);
     await assertOwnerAdmin(user.id, businessId);
     // Validate encryption is configured before starting an authorization that cannot safely be completed.
@@ -95,28 +96,28 @@ Deno.serve(async (req) => {
       params.set("state", state);
       params.set("enable_fb_login", "0");
       params.set("force_authentication", "1");
+    } else if (provider === "whatsapp_business") {
+      const appId = Deno.env.get("META_APP_ID");
+      const configId = Deno.env.get("META_EMBEDDED_SIGNUP_CONFIG_ID");
+      const appSecret = Deno.env.get("META_APP_SECRET");
+      if (!appId || !appSecret || !configId) return json({ error: "embedded_signup_not_configured", missing: [!appId ? "META_APP_ID" : null, !appSecret ? "META_APP_SECRET" : null, !configId ? "META_EMBEDDED_SIGNUP_CONFIG_ID" : null].filter(Boolean), detail: "WhatsApp Business uses Meta Embedded Signup v5 in the Facebook JavaScript SDK." }, 503);
+      // Embedded Signup returns its code through FB.login and asset IDs through postMessage.
+      // The state row is consumed by integrations-whatsapp-complete, not by a redirect callback.
+      redirectUri = "embedded_signup_v5";
+      var embeddedAppId = appId;
+      var embeddedConfigId = configId;
     } else {
       const clientId = Deno.env.get("META_APP_ID");
       redirectUri = Deno.env.get("META_REDIRECT_URI") ?? "";
       if (!clientId || !redirectUri) return json({ error: "provider_not_configured", missing: ["META_APP_ID", "META_REDIRECT_URI"] }, 503);
-      if (provider === "whatsapp_business" && !Deno.env.get("META_EMBEDDED_SIGNUP_CONFIG_ID")) {
-        return json({ error: "embedded_signup_not_configured", missing: ["META_EMBEDDED_SIGNUP_CONFIG_ID"], detail: "WhatsApp Business onboarding requires Meta Embedded Signup; standard Facebook Login alone is not enough." }, 503);
-      }
-      authorizeUrl = new URL(`https://www.facebook.com/${Deno.env.get("META_GRAPH_API_VERSION") ?? "v24.0"}/dialog/oauth`);
+      authorizeUrl = new URL(`https://www.facebook.com/${Deno.env.get("META_GRAPH_API_VERSION") ?? "v26.0"}/dialog/oauth`);
       params.set("client_id", clientId);
       params.set("redirect_uri", redirectUri);
       params.set("response_type", "code");
       params.set("state", state);
-      params.set("scope", provider === "facebook_pages"
-        ? "pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging"
-        : "business_management,whatsapp_business_management,whatsapp_business_messaging");
-      if (provider === "whatsapp_business") {
-        params.set("config_id", Deno.env.get("META_EMBEDDED_SIGNUP_CONFIG_ID")!);
-        params.set("override_default_response_type", "true");
-        params.set("extras", JSON.stringify({ setup: {} }));
-      }
+      params.set("scope", "pages_show_list,pages_read_engagement,pages_manage_metadata,pages_messaging");
     }
-    authorizeUrl.search = params.toString();
+    if (provider !== "whatsapp_business") authorizeUrl.search = params.toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
     const saved = await rest("integration_oauth_states", {
       method: "POST",
@@ -124,12 +125,13 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ state_hash: stateHash, business_id: businessId, initiated_by: user.id, provider, redirect_uri: redirectUri, expires_at: expiresAt }),
     });
     if (!saved.ok) return json({ error: "oauth_state_storage_failed" }, 500);
-    const pending = await rest("business_integrations?on_conflict=business_id,provider", {
+    const pending = provider === "whatsapp_business" && prepareOnly ? null : await rest("business_integrations?on_conflict=business_id,provider", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify({ business_id: businessId, provider, status: "pending", connected_by: user.id, provider_account_id: null, display_name: null, granted_scopes: [], connected_at: null, last_error_code: null, metadata: {} }),
     });
-    if (!pending.ok) return json({ error: "integration_record_failed" }, 500);
+    if (pending && !pending.ok) return json({ error: "integration_record_failed" }, 500);
+    if (provider === "whatsapp_business") return json({ embedded_signup: true, app_id: embeddedAppId, config_id: embeddedConfigId, state, graph_version: Deno.env.get("META_GRAPH_API_VERSION") ?? "v26.0", expires_at: expiresAt });
     return json({ authorization_url: authorizeUrl.toString(), expires_at: expiresAt });
   } catch (e) {
     const message = e instanceof Error ? e.message : "unexpected_error";
