@@ -11,8 +11,11 @@ create or replace function public.protect_owner_membership()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare owner_user uuid;
 begin
-  select owner_id into owner_user from public.businesses
-  where id = coalesce(old.business_id, new.business_id);
+  if tg_op = 'DELETE' then
+    select owner_id into owner_user from public.businesses where id = old.business_id;
+  else
+    select owner_id into owner_user from public.businesses where id = new.business_id;
+  end if;
   if tg_op = 'DELETE' then
     if old.user_id = owner_user and old.role = 'owner' then
       raise exception 'The primary owner membership cannot be deleted';
@@ -36,3 +39,7 @@ drop trigger if exists business_members_protect_owner on public.business_members
 create trigger business_members_protect_owner
 before insert or update or delete on public.business_members
 for each row execute function public.protect_owner_membership();
+
+
+-- Trigger functions are not API endpoints; prevent direct RPC execution.
+revoke all on function public.protect_owner_membership() from public, anon, authenticated;
