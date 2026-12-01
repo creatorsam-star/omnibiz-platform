@@ -7,3 +7,48 @@
 .store-review{margin:10px 0;padding:10px 12px;border-left:3px solid var(--shop-accent,#175cd3);background:#f8fafc;border-radius:0 9px 9px 0;font-size:.86rem}
 .store-review strong{color:#b7791f;letter-spacing:1px}
 .store-review p{margin:5px 0 0;color:#475467;line-height:1.45;overflow-wrap:anywhere}
+
+
+/* Stage 3: consistent mobile workspace ergonomics */
+:root{--mobile-hit:44px}
+html{scroll-padding-top:90px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-wrap:anywhere}
+button,a,input,select,textarea{touch-action:manipulation}
+button,.button,[role=button]{min-height:var(--mobile-hit)}
+input,select,textarea{font-size:16px;max-width:100%}
+img,svg,video,canvas{max-width:100%;height:auto}
+.table-scroll,.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{min-width:560px}
+:focus-visible{outline:3px solid #84adff;outline-offset:2px}
+.install-app-wrap{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#101828;color:#fff;border-radius:14px;box-shadow:0 12px 34px #10182840}
+.install-app-wrap[hidden]{display:none}
+.install-app-wrap p{margin:0;font-size:.9rem;line-height:1.35}
+.install-app-wrap button{border:0;border-radius:9px;background:#fff;color:#101828;font-weight:750;padding:8px 13px;white-space:nowrap}
+.install-app-close{background:transparent!important;color:#fff!important;padding:4px 8px!important}
+@media(max-width:760px){
+ .topbar{height:auto;min-height:62px;padding:10px 14px;gap:10px;flex-wrap:wrap;align-items:center}
+ .topbar nav,.topbar .workspace-nav,.dashboard-nav{display:flex;flex:1 1 100%;width:100%;max-width:100%;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;white-space:nowrap;flex-wrap:nowrap;padding:8px 0 5px;margin:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .topbar nav a,.topbar .workspace-nav a,.dashboard-nav a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:#fff}
+ .topbar nav.open{display:flex}
+ .topbar>.button,.topbar>a.button{margin-left:auto}
+ .product-wrap{width:100%;padding:28px 14px calc(60px + env(safe-area-inset-bottom))}
+ .product-panel{min-width:0;padding:16px}
+ .product-form,.order-form,.customer-form{grid-template-columns:minmax(0,1fr)!important}
+ .product-form label,.order-form label,.customer-form label,.product-form .button,.order-form .button,.customer-form .button{grid-column:1/-1}
+ .product-heading h1{font-size:clamp(2rem,9vw,2.6rem);overflow-wrap:anywhere}
+ .product-list-head{flex-wrap:wrap;align-items:flex-start}
+ .product-list-head>*{max-width:100%}
+ .dashboard-wrap{width:calc(100% - 24px);padding-bottom:calc(50px + env(safe-area-inset-bottom))}
+ .dashboard-nav{position:static}
+ .auth-wrap{width:100%;max-width:520px;margin:24px auto;padding:14px}
+ .auth-card{padding:20px}
+ .setup-wrap{width:calc(100% - 24px);margin:24px auto 55px}
+ footer{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+ .dashboard-metrics,.dashboard-quicklinks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dash-card{padding:11px}
+ .dash-card small{font-size:.72rem}
+ .install-app-wrap{left:8px;right:8px;padding:10px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
