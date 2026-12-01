@@ -82,3 +82,7 @@ Products now support an optional unit purchase cost; blank means unknown, not fr
 
 ## Customer insights and mobile dashboard
 Customer profiles show order history, total order count, last order date and verified spend linked to that customer's orders. Reports include repeat-customer counts and the highest verified customer spend for the selected period. Customer spend is based on provider-verified payment records only. The dashboard also highlights how many products are at or below their low-stock threshold. These features are included in the static mobile-friendly app shell.
+
+
+## AI credits and subscription foundation
+The database includes a workspace-scoped AI credit wallet and append-only usage ledger. Authenticated workspace members can claim the configured daily allowance once per UTC day and consume credits through an idempotent, balance-checked RPC. Wallet changes are not directly writable by browser clients; service-role access is reserved for trusted billing administration. The current default is a five-credit daily free preview. Paid plan activation, subscription checkout, AI generation, and provider billing webhooks are not enabled yet. Credit values are provisional and must be tuned against real model costs before launch.
