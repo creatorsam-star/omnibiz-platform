@@ -51,3 +51,13 @@ begin
 end; $$;
 revoke all on function public.get_notification_preferences(uuid),public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,text) from public,anon,authenticated;
 grant execute on function public.get_notification_preferences(uuid),public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,text) to authenticated;
+create or replace function public.list_notification_events(target_business uuid)
+returns table(event_id uuid,event_type text,channel text,status text,error_message text,created_at timestamptz,sent_at timestamptz)
+language plpgsql security definer set search_path=public as $$
+begin
+ if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
+ return query select n.id,n.event_type,n.channel,n.status,n.error_message,n.created_at,n.sent_at
+ from public.notification_events n where n.business_id=target_business order by n.created_at desc limit 30;
+end; $$;
+revoke all on function public.list_notification_events(uuid) from public,anon,authenticated;
+grant execute on function public.list_notification_events(uuid) to authenticated;
