@@ -36,6 +36,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - [x] Build a webhook Edge Function with timestamped signature verification, provider-side transaction verification and duplicate-event handling.
 - [x] Add a workspace Orders action that creates a hosted payment link for the customer; the public storefront redirects customers to hosted checkout.
 - [x] Block payment-link creation for cancelled/completed orders and orders with an already verified payment.
+- [x] Add a partial unique database index for active/verified provider references and limit webhook lookup to those payment states.
 - [x] Add automated signature tests and CI type-checks for both Paystack Edge Functions.
 - [ ] Configure test-mode credentials and complete a real test checkout/webhook round trip.
 - [ ] Review gateway-specific idempotency/reference constraints and complete production RLS review before live activation.
