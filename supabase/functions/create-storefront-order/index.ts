@@ -31,13 +31,13 @@ Deno.serve(async (req: Request) => {
   const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";\n  const deliveryAddress = typeof body.delivery_address === "string" ? body.delivery_address.trim() : "";
   const items = Array.isArray(body.items) ? body.items : [];
   if (typeof body.website === "string" && body.website.trim()) return reply({ error: "Invalid request." }, 400);
   if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return reply({ error: "Invalid store address" }, 400);
   if (name.length < 2 || name.length > 160) return reply({ error: "Enter your full name (2–160 characters)." }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return reply({ error: "Enter a valid email address." }, 400);
-  if (phone.length > 40) return reply({ error: "Phone number is too long." }, 400);
+  if (phone.length > 40) return reply({ error: "Phone number is too long." }, 400);\n  if (deliveryAddress.length > 500) return reply({ error: "Delivery address is too long." }, 400);
   if (!items.length || items.length > 15) return reply({ error: "Your cart must contain 1–15 different products." }, 400);
 
   const quantities = new Map<string, number>();
@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
   const reference = "OB-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
   const { data: order, error: orderError } = await db.from("orders").insert({
     business_id: business.id, customer_id: customer.id, reference,
-    status: "pending", subtotal: total, total, notes: "Placed through online storefront."
+    status: "pending", subtotal: total, total, notes: "Placed through online storefront.",\n    delivery_address: deliveryAddress || null, delivery_status: deliveryAddress ? "pending" : "not_required"
   }).select("id,reference,total").single();
   if (orderError || !order) {
     await db.from("customers").delete().eq("id", customer.id).eq("business_id", business.id);
