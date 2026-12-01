@@ -101,3 +101,8 @@ The database includes a workspace-scoped AI credit wallet and append-only usage 
 ## Customer relationship management (CRM)
 
 Customer profiles support editable contact details, internal notes, tags, follow-up date/time and follow-up notes, plus a last-contacted timestamp. The customer list can be filtered by repeat customers, customers with no orders, overdue follow-ups and upcoming follow-ups. Customer search includes tags; CSV export includes CRM fields. Cloud customer updates remain protected by the existing customer-table RLS policies. Local demo CRM data is stored only in this browser. Follow-up dates are reminders in the app; automatic push/email reminders are not yet enabled.
+
+
+## Advanced order management
+
+The Orders workspace includes searchable order lists and status filters, internal staff notes, an append-only activity timeline for order creation and status changes, and partial-fulfilment records per order line. Database checks prevent cumulative fulfilled quantities from exceeding the ordered quantity. Activity, notes and fulfilment records are workspace-scoped and protected by RLS; only owner/admin/staff can add notes or record fulfilments. Fulfilment records describe dispatch/handover quantities and do not themselves update courier delivery status or trigger stock deduction. Order status completion continues to use the existing inventory fulfilment trigger.
