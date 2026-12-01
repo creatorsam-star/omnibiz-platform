@@ -4,6 +4,7 @@
   const message = $("auth-message");
   let mode = "login";
   let client = null;
+  const recoveryMode = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery" || new URLSearchParams(window.location.search).get("recovery") === "1";
 
   function setMessage(text) { message.textContent = text; }
   function safeNext(value) {
@@ -30,17 +31,21 @@
   }
   function setMode(next) {
     mode = next;
-    const signup = mode === "signup";
-    $("form-title").textContent = signup ? "Create your OmniBiz account" : "Welcome back";
-    $("form-description").textContent = signup ? "Set up your account and business workspace." : "Sign in to manage your business from one place.";
+    const signup = mode === "signup", recovery = mode === "recovery";
+    $("form-title").textContent = recovery ? "Choose a new password" : signup ? "Create your OmniBiz account" : "Welcome back";
+    $("form-description").textContent = recovery ? "Enter a new password for your OmniBiz account." : signup ? "Set up your account and business workspace." : "Sign in to manage your business from one place.";
     $("name-label").hidden = $("full-name").hidden = !signup;
     $("business-label").hidden = $("business-name").hidden = !signup;
     $("full-name").required = $("business-name").required = signup;
-    $("submit-button").textContent = signup ? "Create account" : "Sign in";
-    $("show-login").setAttribute("aria-pressed", String(!signup));
+    $("email").hidden = $("email").previousElementSibling.hidden = recovery;
+    $("password").hidden = $("password").previousElementSibling.hidden = false;
+    $("submit-button").textContent = recovery ? "Update password" : signup ? "Create account" : "Sign in";
+    $("show-login").hidden = $("show-signup").hidden = recovery;
+    $("forgot-password").hidden = signup || recovery;
+    $("show-login").setAttribute("aria-pressed", String(!signup && !recovery));
     $("show-signup").setAttribute("aria-pressed", String(signup));
-    $("password").autocomplete = signup ? "new-password" : "current-password";
-    setMessage(signup ? "Create an account using your email address." : "Enter your email and password to sign in.");
+    $("password").autocomplete = signup || recovery ? "new-password" : "current-password";
+    setMessage(recovery ? "Choose a strong password you have not used elsewhere." : signup ? "Create an account using your email address." : "Enter your email and password to sign in.");
   }
   async function finishOnboarding() {
     const next = getNext();
@@ -79,6 +84,18 @@
 
   $("show-login").addEventListener("click", () => setMode("login"));
   $("show-signup").addEventListener("click", () => setMode("signup"));
+  $("forgot-password").addEventListener("click", async () => {
+    if (!client && !configure()) return setMessage("Supabase is not configured yet.");
+    const email = $("email").value.trim();
+    if (!email) return setMessage("Enter your email address first, then tap Forgot password again.");
+    const button = $("forgot-password"); button.disabled = true;
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl() + (authRedirectUrl().includes("?") ? "&" : "?") + "recovery=1" });
+      if (error) throw error;
+      setMessage("If an account exists for that email, Supabase will send a password-reset link. Check your inbox and spam folder.");
+    } catch (error) { setMessage(error.message || "Could not send the reset email."); }
+    finally { button.disabled = false; }
+  });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!client && !configure()) {
@@ -90,6 +107,15 @@
     const submit = $("submit-button");
     submit.disabled = true;
     try {
+      if (mode === "recovery") {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) throw error;
+        localStorage.removeItem("omnibiz-pending-next");
+        setMessage("Your password has been updated. You can now sign in with your new password.");
+        await client.auth.signOut();
+        setMode("login");
+        return;
+      }
       if (mode === "signup") {
         const fullName = $("full-name").value.trim();
         const businessName = $("business-name").value.trim();
@@ -119,8 +145,10 @@
     }
   });
 
+  if (recoveryMode) setMode("recovery");
   if (configure()) {
     client.auth.getSession().then(async ({ data, error }) => {
+      if (recoveryMode) return;
       if (error) return setMessage(error.message);
       if (data.session) {
         try { await finishOnboarding(); }
