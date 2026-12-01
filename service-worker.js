@@ -1,9 +1,9 @@
-const CACHE = "omnibiz-shell-v5";
+const CACHE = "omnibiz-shell-v6";
 const ASSETS = [
-  "./", "./index.html", "./dashboard.html", "./analytics.html", "./products.html", "./orders.html",
+  "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./products.html", "./orders.html",
   "./customers.html", "./payments.html", "./deliveries.html", "./settings.html", "./auth.html",
   "./setup.html", "./receipt.html", "./store.html", "./track-order.html", "./styles.css", "./dashboard.css",
-  "./app.js", "./dashboard.js", "./analytics.js", "./products.js", "./orders.js",
+  "./app.js", "./dashboard.js", "./analytics.js", "./team.js", "./join-team.js", "./products.js", "./orders.js",
   "./customers.js", "./payments.js", "./deliveries.js", "./settings.js", "./auth.js",
   "./setup.js", "./receipt.js", "./store.js", "./track-order.js", "./cloud-store.js", "./supabase-config.js",
   "./export-utils.js", "./manifest.webmanifest", "./icons/omnibiz.svg"
