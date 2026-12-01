@@ -6,7 +6,7 @@
  function field(label,value,type="text",wide=false){const wrap=el("label",wide?"wide":"",label),input=type==="textarea"?el("textarea"):el("input");if(type!=="textarea")input.type=type;input.value=value||"";wrap.append(input);return {wrap,input}}
  async function load(){try{
   const ctx=await OmniBizCloud.requireContext();mode.textContent="● Connected to "+ctx.business.name;
-  const {data,error}=await ctx.client.from("orders").select("id,reference,status,total,delivery_status,delivery_address,delivery_note,courier_name,tracking_code,dispatched_at,delivered_at,created_at,customers(name,phone)").eq("business_id",ctx.business.id).neq("delivery_status","not_required").order("created_at",{ascending:false});
+  const {data,error}=await ctx.client.from("orders").select("id,reference,status,total,delivery_status,delivery_address,delivery_note,courier_name,tracking_code,dispatched_at,delivered_at,created_at,customers(name,phone,email)").eq("business_id",ctx.business.id).neq("delivery_status","not_required").order("created_at",{ascending:false});
   if(error)throw error;list.replaceChildren();
   if(!data?.length){list.append(el("div","delivery-empty","No delivery orders yet. Add a delivery address during online checkout to create a delivery record."));return}
   data.forEach(order=>renderCard(ctx,order));
@@ -20,7 +20,9 @@
   statuses.forEach(([v,l])=>{const op=el("option",null,l);op.value=v;op.selected=(o.delivery_status||"pending")===v;select.append(op)});status.append(select);
   const courier=field("Courier / delivery partner",o.courier_name),tracking=field("Tracking code",o.tracking_code),address=field("Delivery address",o.delivery_address,"text",true),note=field("Delivery note",o.delivery_note,"textarea",true);
   fields.append(status,courier.wrap,tracking.wrap,address.wrap,note.wrap);card.append(fields);
-  const actions=el("div","delivery-actions"),save=el("button",null,"Save delivery update"),feedback=el("span");
+  const actions=el("div","delivery-actions"),save=el("button",null,"Save delivery update"),feedback=el("span"),notify=el("a","button button-small","Notify on WhatsApp");
+  const makeWhatsAppLink=()=>{let phone=String(o.customers?.phone||"").replace(/\\D/g,"");if(phone.startsWith("0")&&phone.length===11)phone="234"+phone.slice(1);const message="Hello "+(o.customers?.name||"")+", your OmniBiz order "+o.reference+" delivery update: "+select.options[select.selectedIndex].text+". "+(courier.input.value.trim()?"Courier: "+courier.input.value.trim()+". ":"")+(tracking.input.value.trim()?"Tracking code: "+tracking.input.value.trim()+". ":"")+"Thank you.";notify.href=phone?"https://wa.me/"+phone+"?text="+encodeURIComponent(message):"#";notify.target="_blank";notify.rel="noopener noreferrer";notify.setAttribute("aria-disabled",phone?"false":"true");notify.style.opacity=phone?"1":".45"};
+  makeWhatsAppLink();select.addEventListener("change",makeWhatsAppLink);courier.input.addEventListener("input",makeWhatsAppLink);tracking.input.addEventListener("input",makeWhatsAppLink);
   save.onclick=async()=>{save.disabled=true;feedback.textContent="Saving…";try{
     const next=select.value,payload={delivery_status:next,courier_name:courier.input.value.trim()||null,tracking_code:tracking.input.value.trim()||null,delivery_address:address.input.value.trim()||null,delivery_note:note.input.value.trim()||null};
     if(next==="dispatched"&&!o.dispatched_at)payload.dispatched_at=new Date().toISOString();
@@ -31,7 +33,8 @@
     if(error)throw error;feedback.textContent="Saved. Customer tracking is updated.";head.querySelector(".status").textContent=next.toUpperCase();
   }catch(e){feedback.textContent="Could not save: "+e.message}finally{save.disabled=false}
   };
-  actions.append(save,feedback);card.append(actions);list.append(card);
+  notify.addEventListener("click",e=>{if(!o.customers?.phone){e.preventDefault();feedback.textContent="Add a customer phone number before sending a WhatsApp update."}});
+  actions.append(save,notify,feedback);card.append(actions);list.append(card);
  }
  load();
 })();
