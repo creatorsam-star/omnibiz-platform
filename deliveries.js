@@ -30,7 +30,7 @@
     if(next==="preparing"||next==="pending"){payload.dispatched_at=null;payload.delivered_at=null}
     if(next==="dispatched")payload.delivered_at=null;
     const {error}=await ctx.client.from("orders").update(payload).eq("id",o.id).eq("business_id",ctx.business.id);
-    if(error)throw error;feedback.textContent="Saved. Customer tracking is updated.";head.querySelector(".status").textContent=next.toUpperCase();
+    if(error)throw error;feedback.textContent="Saved. Customer tracking is updated.";head.querySelector(".status").textContent=next.toUpperCase();if(next==="dispatched"||next==="delivered"){const notice=await ctx.client.functions.invoke("send-business-notification",{body:{business_id:ctx.business.id,order_id:o.id,event_type:next==="dispatched"?"order_dispatched":"order_delivered"}});if(notice.error)feedback.textContent+=" Email alert not sent: "+(notice.data?.error||notice.error.message);else if(notice.data?.sent)feedback.textContent+=" Email alert sent.";else if(notice.data?.skipped)feedback.textContent+=" Email alert disabled in settings."; }
   }catch(e){feedback.textContent="Could not save: "+e.message}finally{save.disabled=false}
   };
   notify.addEventListener("click",e=>{if(!o.customers?.phone){e.preventDefault();feedback.textContent="Add a customer phone number before sending a WhatsApp update."}});
