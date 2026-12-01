@@ -140,3 +140,12 @@ The `supabase/storefront-upgrade.sql` migration has been applied to the connecte
 ## Customer storefront reviews and account matching
 
 The public storefront displays up to two recent written reviews per product, alongside the aggregate rating. Only reviews approved by the business are returned; review text is rendered as text (not HTML). The customer account service now matches authenticated customer email addresses case-insensitively for account lookup and verified-purchase review submission. Customers can only review their own order items after at least one verified payment, and reviews remain pending until a business owner/admin approves them.
+
+
+## Latest reliability and database hardening
+
+- Support-ticket INSERT policies wrap `auth.uid()` in a scalar subquery to avoid per-row auth initialisation overhead.
+- Broad workspace `FOR ALL` policies were split into INSERT, UPDATE and DELETE policies, leaving each workspace SELECT policy as the single read policy for its table. Existing role checks are preserved, including the purchase-order creator check.
+- Database verification confirms all 33 public tables have RLS enabled and the anonymous role has no direct SELECT or INSERT grants on those tables.
+- Security, performance and health checks currently report no critical security findings and no performance or health findings. Authenticated `SECURITY DEFINER` RPC warnings remain intentionally protected by in-function authentication and business-role checks; trigger/service-only functions are not executable by authenticated users.
+- GitHub Actions now checks browser JavaScript syntax and verifies local scripts, stylesheets, icons, manifests and internal HTML page links. Latest run: **passed** (run ID `46726036119`).
