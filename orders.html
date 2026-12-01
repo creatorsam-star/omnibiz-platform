@@ -32,7 +32,7 @@
     <section class="product-panel">
       <div class="product-list-head"><div><h2>Order list</h2><p id="orderCount">0 orders</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button><button class="text-button" id="clearOrders" type="button">Clear demo orders</button></div>
       <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderRows"><tr><td colspan="6" class="empty-state">No orders yet. Create your first order above.</td></tr></tbody></table></div>
-      <p class="storage-note">Demo notice: orders are saved only in this browser on this device. No customer notifications, online sync or payment collection are connected yet.</p>
+      <p class="storage-note">When connected to Supabase with the inventory-fulfilment SQL migration installed, completing an order deducts its linked product quantity from stock. Orders without a matched product do not change inventory. Insufficient stock blocks completion.</p>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="export-utils.js"></script><script src="orders.js"></script>
