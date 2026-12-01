@@ -6,10 +6,11 @@
  function dateStart(){const p=$("period").value;if(p==="all")return null;const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-Number(p)+1);return d.toISOString()}
  async function fetchData(){const ctx=await OmniBizCloud.context(),start=dateStart();if(!ctx){$("reportNotice").textContent="Local preview data only. Sign in to view cloud reports.";const orders=local("omnibiz-demo-orders-v1"),payments=local("omnibiz-payment-records-v1"),customers=local("omnibiz-demo-customers-v1"),products=local("omnibiz-demo-products-v1");return {orders:orders.filter(x=>!start||new Date(x.created_at||x.date||0)>=new Date(start)),payments:payments.filter(x=>!start||new Date(x.created_at||x.date||0)>=new Date(start)),customers:customers.filter(x=>!start||new Date(x.created_at||x.date||0)>=new Date(start)),products,items:[]}}
   const query=(table,fields)=>{let q=ctx.client.from(table).select(fields).eq("business_id",ctx.business.id).order("created_at",{ascending:false});if(start)q=q.gte("created_at",start);return q};
-  const [o,p,c,prod]=await Promise.all([query("orders","id,reference,status,total,created_at"),query("payment_records","id,order_id,amount,method,status,paid_at,created_at"),query("customers","id,created_at"),query("products","id,name,price")]);
+  const paymentQuery=()=>{let q=ctx.client.from("payment_records").select("id,order_id,amount,method,status,paid_at,created_at").eq("business_id",ctx.business.id).order("created_at",{ascending:false});if(start)q=q.or("created_at.gte."+start+",paid_at.gte."+start);return q};
+  const [o,p,c,prod]=await Promise.all([query("orders","id,reference,status,total,created_at"),paymentQuery(),query("customers","id,created_at"),query("products","id,name,price")]);
   for(const x of [o,p,c,prod])if(x.error)throw x.error;
   const ids=o.data.map(x=>x.id);let items=[];
-  if(ids.length){const lines=await ctx.client.from("order_items").select("order_id,product_id,item_name,quantity,unit_price,line_total").in("order_id",ids);if(lines.error)throw lines.error;items=lines.data}
+  if(ids.length){const lines=await ctx.client.from("order_items").select("order_id,product_id,item_name,quantity,unit_price,line_total").in("order_id",ids);if(lines.error)throw lines.error;const paidIds=new Set(p.data.filter(x=>x.status==="verified"&&x.order_id).map(x=>x.order_id));const salesIds=new Set(o.data.filter(x=>x.status==="completed"||paidIds.has(x.id)).map(x=>x.id));items=lines.data.filter(x=>salesIds.has(x.order_id))}
   $("reportNotice").textContent="● Cloud synced · "+ctx.business.name+" · Revenue includes verified payments only.";
   return {orders:o.data,payments:p.data,customers:c.data,products:prod.data,items};
  }
