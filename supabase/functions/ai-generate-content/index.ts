@@ -10,7 +10,7 @@ Deno.serve(async(req:Request)=>{
  const apiUrl=Deno.env.get("AI_API_URL"),apiKey=Deno.env.get("AI_API_KEY"),model=Deno.env.get("AI_MODEL");
  if(!url||!anon||!service)return reply({error:"Server configuration unavailable"},503);
  if(!apiUrl||!apiKey||!model)return reply({error:"AI generation is not enabled yet. An administrator must configure AI_API_URL, AI_API_KEY and AI_MODEL in Supabase Function Secrets. No credits have been charged."},503);
- let endpoint:string;try{const parsed=new URL(apiUrl);if(!["https:","http:"].includes(parsed.protocol))throw new Error();endpoint=parsed.toString()}catch{return reply({error:"AI provider endpoint configuration is invalid. No credits have been charged."},503);}
+ let endpoint:string;try{const parsed=new URL(apiUrl);if(parsed.protocol!=="https:")throw new Error();endpoint=parsed.toString()}catch{return reply({error:"AI provider endpoint configuration is invalid. No credits have been charged."},503);}
  const authorization=req.headers.get("Authorization")||"";
  if(!authorization.startsWith("Bearer "))return reply({error:"Sign in required"},401);
  const client=createClient(url,anon,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
