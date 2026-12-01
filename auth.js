@@ -43,7 +43,10 @@
       if (createError) throw createError;
     }
     localStorage.removeItem("omnibiz-pending-business-name");
-    const params = new URLSearchParams(window.location.search);\n    const next = params.get("next") || "";\n    const match = next.match(/^join-team\\.html\\?token=([a-f0-9]{64})$/);\n    window.location.href = match ? "join-team.html?token=" + match[1] : "dashboard.html";
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next") || "";
+    const match = next.match(/^join-team\.html\?token=([a-f0-9]{64})$/);
+    window.location.href = match ? "join-team.html?token=" + match[1] : "dashboard.html";
     return true;
   }
 
