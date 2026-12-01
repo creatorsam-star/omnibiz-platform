@@ -8,7 +8,9 @@ alter table public.storefront_discounts enable row level security;
 drop policy if exists "Workspace members read storefront discounts" on public.storefront_discounts;
 create policy "Workspace members read storefront discounts" on public.storefront_discounts for select to authenticated using(public.is_business_member(business_id));
 drop policy if exists "Managers manage storefront discounts" on public.storefront_discounts;
-create policy "Managers manage storefront discounts" on public.storefront_discounts for all to authenticated using(public.has_business_role(business_id,array['owner','admin']::text[])) with check(public.has_business_role(business_id,array['owner','admin']::text[]));
+create policy "Managers insert storefront discounts" on public.storefront_discounts for insert to authenticated with check(public.has_business_role(business_id,array['owner','admin']::text[]));
+create policy "Managers update storefront discounts" on public.storefront_discounts for update to authenticated using(public.has_business_role(business_id,array['owner','admin']::text[])) with check(public.has_business_role(business_id,array['owner','admin']::text[]));
+create policy "Managers delete storefront discounts" on public.storefront_discounts for delete to authenticated using(public.has_business_role(business_id,array['owner','admin']::text[]));
 grant select,insert,update,delete on public.storefront_discounts to authenticated;
 create or replace function public.redeem_storefront_discount(target_business uuid,target_code text,target_subtotal numeric) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d public.storefront_discounts%rowtype; v_discount numeric(12,2);
