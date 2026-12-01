@@ -203,44 +203,51 @@ with check (public.has_business_role(business_id, array['owner']));
 
 create policy "Members read products" on public.products
 for select to authenticated using (public.is_business_member(business_id));
-create policy "Staff manage products" on public.products
-for all to authenticated
-using (public.has_business_role(business_id, array['owner','admin','staff']))
-with check (public.has_business_role(business_id, array['owner','admin','staff']));
+create policy "Staff insert products" on public.products for insert to authenticated
+with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff update products" on public.products for update to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff'])) with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff delete products" on public.products for delete to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff']));
 
 create policy "Members read customers" on public.customers
 for select to authenticated using (public.is_business_member(business_id));
-create policy "Staff manage customers" on public.customers
-for all to authenticated
-using (public.has_business_role(business_id, array['owner','admin','staff']))
-with check (public.has_business_role(business_id, array['owner','admin','staff']));
+create policy "Staff insert customers" on public.customers for insert to authenticated
+with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff update customers" on public.customers for update to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff'])) with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff delete customers" on public.customers for delete to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff']));
 
 create policy "Members read orders" on public.orders
 for select to authenticated using (public.is_business_member(business_id));
-create policy "Staff manage orders" on public.orders
-for all to authenticated
-using (public.has_business_role(business_id, array['owner','admin','staff']))
-with check (public.has_business_role(business_id, array['owner','admin','staff']));
+create policy "Staff insert orders" on public.orders for insert to authenticated
+with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff update orders" on public.orders for update to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff'])) with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff delete orders" on public.orders for delete to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff']));
 
 create policy "Members read order items" on public.order_items
 for select to authenticated using (
   exists (select 1 from public.orders o where o.id = order_id and public.is_business_member(o.business_id))
 );
-create policy "Staff manage order items" on public.order_items
-for all to authenticated
-using (
-  exists (select 1 from public.orders o where o.id = order_id and public.has_business_role(o.business_id, array['owner','admin','staff']))
-)
-with check (
-  exists (select 1 from public.orders o where o.id = order_id and public.has_business_role(o.business_id, array['owner','admin','staff']))
-);
+create policy "Staff insert order items" on public.order_items for insert to authenticated
+with check (exists (select 1 from public.orders o where o.id=order_items.order_id and public.has_business_role(o.business_id,array['owner','admin','staff'])));
+create policy "Staff update order items" on public.order_items for update to authenticated
+using (exists (select 1 from public.orders o where o.id=order_items.order_id and public.has_business_role(o.business_id,array['owner','admin','staff'])))
+with check (exists (select 1 from public.orders o where o.id=order_items.order_id and public.has_business_role(o.business_id,array['owner','admin','staff'])));
+create policy "Staff delete order items" on public.order_items for delete to authenticated
+using (exists (select 1 from public.orders o where o.id=order_items.order_id and public.has_business_role(o.business_id,array['owner','admin','staff'])));
 
 create policy "Members read payment records" on public.payment_records
 for select to authenticated using (public.is_business_member(business_id));
-create policy "Staff manage payment records" on public.payment_records
-for all to authenticated
-using (public.has_business_role(business_id, array['owner','admin','staff']))
-with check (public.has_business_role(business_id, array['owner','admin','staff']));
+create policy "Staff insert payment records" on public.payment_records for insert to authenticated
+with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff update payment records" on public.payment_records for update to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff'])) with check (public.has_business_role(business_id,array['owner','admin','staff']));
+create policy "Staff delete payment records" on public.payment_records for delete to authenticated
+using (public.has_business_role(business_id,array['owner','admin','staff']));
 
 -- No anonymous access is granted. RLS still applies to authenticated users.
 grant usage on schema public to authenticated;
