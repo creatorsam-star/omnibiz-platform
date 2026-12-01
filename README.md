@@ -30,6 +30,10 @@ Only the Project URL and publishable/anon key may be used in browser code. Never
 - The current workspace selector loads the first business returned for the signed-in user. Multi-business switching and team invitations are future work.
 - Payment entries are manual bookkeeping records only. They are not proof that money was received.
 
+## Security hardening
+
+After applying `supabase/schema.sql`, also run `supabase/security-hardening.sql` in the Supabase SQL Editor. It disables direct browser-side membership changes until an audited team invitation and role-management workflow is available.
+
 ## Important limitations
 
 - This is an early development build, not a production-ready service. Do not store confidential, regulated or high-risk customer information yet.
@@ -43,6 +47,7 @@ Only the Project URL and publishable/anon key may be used in browser code. Never
 1. Responsive frontend modules — prototype completed.
 2. Supabase account and tenant database foundation — implemented.
 3. Cloud CRUD for products, customers, orders, payment bookkeeping and dashboard — initial integration implemented; requires end-to-end testing.
+4. Profile and business settings — initial page implemented; requires end-to-end testing.
 4. Verified payment-provider checkout and server-side webhooks, subject to provider availability and merchant approval.
 5. Optional WhatsApp, Instagram, Facebook, Shopify, Google Drive and other supported integrations.
 6. Automated tests, production deployment, backups, monitoring and multi-business/team support.
