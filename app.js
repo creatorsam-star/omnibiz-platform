@@ -13,6 +13,14 @@ mainNav?.querySelectorAll("a").forEach((link) => {
   });
 });
 
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && mainNav?.classList.contains("open")) {
+    mainNav.classList.remove("open");
+    menuToggle?.setAttribute("aria-expanded", "false");
+    menuToggle?.focus();
+  }
+});
+
 document.getElementById("demoButton")?.addEventListener("click", () => {
   const roadmap = document.querySelector(".roadmap");
   if (roadmap) roadmap.scrollIntoView({ behavior: "smooth", block: "center" });
