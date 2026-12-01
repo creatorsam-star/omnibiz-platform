@@ -9,7 +9,7 @@ OmniBiz is a mobile-friendly business management platform in active development,
 - Business workspace creation through a database RPC.
 - Cloud-backed product, customer, order and payment-bookkeeping records for signed-in users.
 - CSV exports for products, orders, customers, payment records and the seven-day sales report.
-- Printable order receipts for cloud orders and local demo orders, with a clear notice that an order receipt is not proof of verified payment.\n- Product stock controls (+/−), prevention of negative quantities, and low-stock warnings (default threshold: 5).\n- Supabase order-fulfilment migration deducts linked product stock once when an order is completed and blocks completion when stock is insufficient.
+- Printable order receipts for cloud orders and local demo orders, with a clear notice that an order receipt is not proof of verified payment.\n- Product stock controls (+/−), prevention of negative quantities, and low-stock warnings (default threshold: 5).\n- Supabase order-fulfilment migration deducts linked product stock once when an order is completed and blocks completion when stock is insufficient. The order must match a saved product by name to link its inventory.
 - Local browser demo fallback when no Supabase session is active.
 - PostgreSQL schema with row-level security (RLS), tenant membership and business-reference checks.
 
@@ -19,7 +19,7 @@ OmniBiz is a mobile-friendly business management platform in active development,
 2. Add the Project URL and publishable key (or legacy anon key) to `supabase-config.js`.
 3. In the Supabase SQL Editor, run the complete `supabase/schema.sql` file.
 4. Open `setup.html` and select **Check again**.
-5. Open `auth.html` to create an account. If email confirmation is enabled, confirm the email and then sign in.
+6. Open `auth.html` to create an account. If email confirmation is enabled, confirm the email and then sign in.
 
 Only the Project URL and publishable/anon key may be used in browser code. Never commit a database password, service_role key, secret key, payment-provider secret, OTP or user credential. Keep RLS enabled.
 
