@@ -1,75 +1,12 @@
-const STORAGE_KEY = "omnibiz-demo-products-v1";
-const form = document.getElementById("productForm");
-const rows = document.getElementById("productRows");
-const count = document.getElementById("productCount");
-let products = loadProducts();
-
-function loadProducts() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveProducts() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-  renderProducts();
-}
-
-function formatNaira(value) {
-  return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 2 }).format(value);
-}
-
-function renderProducts() {
-  count.textContent = products.length + (products.length === 1 ? " product" : " products");
-  if (!products.length) {
-    rows.innerHTML = '<tr><td colspan="4" class="empty-state">No products yet. Add your first product above.</td></tr>';
-    return;
-  }
-  rows.replaceChildren();
-  products.forEach((product) => {
-    const row = document.createElement("tr");
-    const nameCell = document.createElement("td");
-    const priceCell = document.createElement("td");
-    const stockCell = document.createElement("td");
-    const actionCell = document.createElement("td");
-    const remove = document.createElement("button");
-    nameCell.textContent = product.name;
-    priceCell.textContent = formatNaira(product.price);
-    stockCell.textContent = product.stock;
-    remove.type = "button";
-    remove.className = "remove-button";
-    remove.textContent = "Remove";
-    remove.setAttribute("aria-label", "Remove " + product.name);
-    remove.addEventListener("click", () => {
-      products = products.filter((item) => item.id !== product.id);
-      saveProducts();
-    });
-    actionCell.append(remove);
-    row.append(nameCell, priceCell, stockCell, actionCell);
-    rows.append(row);
-  });
-}
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const data = new FormData(form);
-  const name = String(data.get("name")).trim();
-  const price = Number(data.get("price"));
-  const stock = Number(data.get("stock"));
-  if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) return;
-  products.unshift({ id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), name, price, stock });
-  saveProducts();
-  form.reset();
-  document.getElementById("productName").focus();
-});
-
-document.getElementById("clearProducts").addEventListener("click", () => {
-  if (!products.length || !window.confirm("Remove all demo products from this browser?")) return;
-  products = [];
-  saveProducts();
-});
-
-renderProducts();
+(() => {
+ const KEY="omnibiz-demo-products-v1",form=document.getElementById("productForm"),rows=document.getElementById("productRows"),count=document.getElementById("productCount"),mode=document.getElementById("dataMode");
+ let items=[],ctx=null,online=false;
+ const local=()=>{try{const x=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}};
+ const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(n);
+ const say=t=>{if(mode)mode.textContent=t};
+ async function load(){ctx=await OmniBizCloud.context();online=!!ctx;if(online){const r=await ctx.client.from("products").select("*").eq("business_id",ctx.business.id).order("created_at",{ascending:false});if(r.error)throw r.error;items=r.data}else items=local();say(online?"● Cloud synced":"● Local demo — sign in to sync");render()}
+ function render(){count.textContent=items.length+(items.length===1?" product":" products");rows.replaceChildren();if(!items.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.className="empty-state";td.textContent="No products yet. Add your first product above.";tr.append(td);rows.append(tr);return}items.forEach(p=>{const tr=document.createElement("tr");[p.name,money(p.price),String(p.stock)].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),b=document.createElement("button");b.type="button";b.className="remove-button";b.textContent="Remove";b.addEventListener("click",async()=>{try{if(online){const r=await ctx.client.from("products").delete().eq("id",p.id).eq("business_id",ctx.business.id);if(r.error)throw r.error}else{items=items.filter(x=>x.id!==p.id);localStorage.setItem(KEY,JSON.stringify(items));render();return}await load()}catch(e){say("Error: "+e.message)}});td.append(b);tr.append(td);rows.append(tr)})}
+ form.addEventListener("submit",async e=>{e.preventDefault();const d=new FormData(form),name=String(d.get("name")).trim(),price=Number(d.get("price")),stock=Number(d.get("stock"));if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0)return;try{if(online){const r=await ctx.client.from("products").insert({business_id:ctx.business.id,name,price,stock});if(r.error)throw r.error}else{items.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,price,stock});localStorage.setItem(KEY,JSON.stringify(items))}form.reset();await load()}catch(e){say("Could not save: "+e.message)}});
+ document.getElementById("clearProducts").addEventListener("click",async()=>{if(!items.length||!confirm("Remove all products in this list?"))return;try{if(online){const r=await ctx.client.from("products").delete().eq("business_id",ctx.business.id);if(r.error)throw r.error}else{items=[];localStorage.setItem(KEY,"[]")}await load()}catch(e){say("Could not clear: "+e.message)}});
+ load().catch(e=>say("Unable to load products: "+e.message));
+})();
