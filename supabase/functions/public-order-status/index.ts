@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
   if (!url || !key) return reply({ error: "Order tracking is temporarily unavailable." }, 503);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await db.from("orders")
-    .select("reference,status,total,created_at,payment_records(status,method,paid_at)")
+    .select("reference,status,total,created_at,delivery_status,delivery_address,courier_name,tracking_code,dispatched_at,delivered_at,payment_records(status,method,paid_at)")
     .eq("reference", reference).maybeSingle();
   if (error) return reply({ error: "Could not check this order right now." }, 500);
   if (!data) return reply({ error: "Order not found. Check the reference and try again." }, 404);
@@ -39,6 +39,6 @@ Deno.serve(async (req: Request) => {
     created_at: data.created_at,
     payment_status: payment?.status || "unpaid",
     payment_method: payment?.method || null,
-    paid_at: payment?.paid_at || null,
+    paid_at: payment?.paid_at || null,\n    delivery_status: data.delivery_status,\n    courier_name: data.courier_name || null,\n    tracking_code: data.tracking_code || null,\n    dispatched_at: data.dispatched_at || null,\n    delivered_at: data.delivered_at || null,
   });
 });
