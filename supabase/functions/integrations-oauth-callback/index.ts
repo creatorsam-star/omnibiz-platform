@@ -82,6 +82,8 @@ Deno.serve(async (req) => {
       scopes = String(data.permissions ?? "").split(",").filter(Boolean);
       const long = await fetch(`https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(clientSecret)}&access_token=${encodeURIComponent(accessToken)}`);
       if (long.ok) { const l = await long.json(); accessToken = l.access_token ?? accessToken; expiresAt = l.expires_in ? new Date(Date.now() + Number(l.expires_in) * 1000).toISOString() : null; }
+      const profile = await fetch(`https://graph.instagram.com/me?fields=id,username&access_token=${encodeURIComponent(accessToken)}`);
+      if (profile.ok) { const p = await profile.json(); accountId = String(p.id ?? accountId); displayName = p.username ?? displayName; }
     } else {
       const clientId = Deno.env.get("META_APP_ID") ?? "";
       const clientSecret = Deno.env.get("META_APP_SECRET") ?? "";
@@ -93,6 +95,15 @@ Deno.serve(async (req) => {
       const data = await r.json();
       if (!r.ok || data.error) throw new Error("provider_token_exchange_failed");
       accessToken = data.access_token; expiresAt = data.expires_in ? new Date(Date.now() + Number(data.expires_in) * 1000).toISOString() : null;
+      if (provider === "facebook_pages") {
+        const longUrl = new URL(`https://graph.facebook.com/${version}/oauth/access_token`);
+        longUrl.search = new URLSearchParams({ grant_type: "fb_exchange_token", client_id: clientId, client_secret: clientSecret, fb_exchange_token: accessToken }).toString();
+        const longResponse = await fetch(longUrl, { headers: { "Cache-Control": "no-store" } });
+        const longData = await longResponse.json();
+        if (!longResponse.ok || longData.error) throw new Error("long_lived_meta_token_exchange_failed");
+        accessToken = longData.access_token;
+        expiresAt = longData.expires_in ? new Date(Date.now() + Number(longData.expires_in) * 1000).toISOString() : expiresAt;
+      }
       const me = await fetch(`https://graph.facebook.com/${version}/me?fields=id,name&access_token=${encodeURIComponent(accessToken)}`);
       if (me.ok) { const p = await me.json(); accountId = String(p.id ?? ""); displayName = p.name ?? ""; }
       scopes = String(data.scope ?? "").split(",").filter(Boolean);
