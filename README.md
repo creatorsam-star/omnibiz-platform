@@ -116,3 +116,8 @@ The Inventory workspace manages suppliers, one-product purchase orders, stock re
 ## Business finance and supplier payments
 
 The Finance workspace summarizes provider-verified customer receipts, recorded expenses, manually recorded supplier payments, net cash movement, outstanding customer order balances, supplier balances based on received purchase orders, and known-cost gross profit estimates. Supplier payments are stored separately from operating expenses: do not record the same supplier payment in both places. Customer receivables exclude manually recorded/unverified payment entries. Supplier payments can be linked to received purchase orders and are validated against the selected supplier and business. This is a management ledger, not bank-feed integration, audited accounting or tax advice. Apply `supabase/finance-accounting.sql` to provision the supplier payment table and policies.
+
+
+## Subscription and billing foundation
+
+The Plans & Billing page displays a workspace's subscription plan, status, provisional AI allowance, usage counts and billing history. The database provides a public-to-signed-in plan catalogue, one subscription record per business and a workspace-scoped invoice history. Existing and newly created businesses receive the Free plan by default. Browser clients have read-only access to subscription and invoice records; only trusted server-side billing services can change plans or write invoices. Paid plan prices are intentionally unset and upgrade buttons remain disabled until subscription checkout, verified payment webhooks, plan pricing and refund/cancellation handling are completed. No subscription payments are collected in this release. Apply `supabase/subscriptions-billing.sql` to provision the tables and policies.
