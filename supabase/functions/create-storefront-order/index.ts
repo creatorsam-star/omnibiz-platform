@@ -101,6 +101,12 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Could not save your order items. Please contact the store owner." }, 500);
   }
 
+  const { error: reservationError } = await db.rpc("reserve_storefront_order_stock", { target_order: order.id });
+  if (reservationError) {
+    await db.from("orders").update({ status: "cancelled" }).eq("id", order.id);
+    return reply({ error: "One or more products just sold out. Your order was not charged; refresh the store and try again." }, 409);
+  }
+
   const { error: paymentError } = await db.from("payment_records").insert({
     business_id: business.id, order_id: order.id, payer_name: name,
     amount: total, method: "other", reference, status: "pending"
