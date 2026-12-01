@@ -159,3 +159,8 @@ The public storefront displays up to two recent written reviews per product, alo
 - The `edge_rate_limits` table has RLS enabled and no direct Data API access for anonymous or authenticated users. Only the service role can execute the atomic rate-limit RPC. Expired buckets are pruned opportunistically.
 - Limits: 6 checkout attempts per IP per 60-second window; 20 order-status lookups per IP per 60-second window. Database rate-limit failures fail closed with a temporary service error.
 - The rate limiter uses fixed windows, so a boundary can allow a burst across adjacent windows. Add CAPTCHA/Turnstile or a dedicated distributed limiter before a high-traffic public launch.
+
+
+## Customer self-service support
+
+Customers signed into the magic-link customer portal can now open support requests against a business linked to their verified email and reply to their existing requests. Staff can choose whether each reply is customer-visible or an internal note; the portal only returns customer-visible messages. Customer requests are associated with the existing customer profile and authenticated customer account. The customer portal Edge Function performs ownership checks server-side, and customer access to support tables is not granted through the browser Data API.
