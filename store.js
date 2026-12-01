@@ -30,7 +30,7 @@
   e.preventDefault();if(!cart.size)return;
   const button=$("checkoutButton");button.disabled=true;button.textContent="Preparing secure checkout…";status("Creating your order securely…");
   try{
-   const payload={slug,name:$("buyerName").value.trim(),email:$("buyerEmail").value.trim(),phone:$("buyerPhone").value.trim(),items:[...cart].map(([product_id,quantity])=>({product_id,quantity}))};
+   const payload={slug,name:$("buyerName").value.trim(),email:$("buyerEmail").value.trim(),phone:$("buyerPhone").value.trim(),website:$("websiteField").value,items:[...cart].map(([product_id,quantity])=>({product_id,quantity}))};
    const r=await fetch(base+"/functions/v1/create-storefront-order",{method:"POST",headers:{apikey:config.anonKey,"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const data=await r.json();if(!r.ok)throw new Error(data.error||"Could not create order.");
    status("Order "+data.order_reference+" created. Redirecting to secure Paystack checkout…");
