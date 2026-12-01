@@ -34,6 +34,13 @@ jobs:
         run: |
           deno check supabase/functions/paystack-initialize/index.ts
           deno check supabase/functions/paystack-webhook/index.ts
+          deno check supabase/functions/integrations-oauth-start/index.ts
+          deno check supabase/functions/integrations-oauth-callback/index.ts
+          deno check supabase/functions/integrations-disconnect/index.ts
+          deno check supabase/functions/integrations-token-refresh/index.ts
+          deno check supabase/functions/integrations-facebook-pages/index.ts
+          deno check supabase/functions/integrations-whatsapp-assets/index.ts
+          deno check supabase/functions/integrations-meta-webhook/index.ts
       - name: Test customer portal helpers
         run: deno test supabase/functions/customer-portal/helpers_test.ts
       - name: Test Paystack webhook signature verification
