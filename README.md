@@ -4,7 +4,7 @@ OmniBiz is a mobile-friendly business management platform in active development,
 
 ## Current features
 
-- Responsive marketing homepage, account page and business dashboard.
+- Responsive marketing homepage, account page and business dashboard.\n- Installable Progressive Web App (PWA) foundation with an app manifest, custom icon and offline shell caching for static pages. Cloud actions still require an internet connection.
 - Supabase email/password sign-in and account creation foundation.
 - Business workspace creation through a database RPC.
 - Cloud-backed product, customer, order and payment-bookkeeping records for signed-in users.
@@ -54,7 +54,7 @@ The connected Supabase project has the initial schema, `security-hardening.sql`,
 6. Optional WhatsApp, Instagram, Facebook, Shopify, Google Drive and other supported integrations.
 7. Automated tests, production deployment, backups, monitoring and multi-business/team support.
 
-## Cost approach
+## Deployment\n\n- A GitHub Actions workflow now deploys the static site to GitHub Pages on pushes to `main`. In repository Settings → Pages, set the build/deployment source to **GitHub Actions** if it is not already selected. The first deployment must complete before the app can be installed from its HTTPS address.\n\n## Cost approach
 
 The project is being developed with free tools and free tiers wherever possible. Production may still incur hosting, database, payment-processing, messaging, API, domain and AI costs. Confirm provider pricing and limits before launch.
 
