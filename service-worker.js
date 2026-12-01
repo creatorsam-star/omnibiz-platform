@@ -1,4 +1,4 @@
-const CACHE = "omnibiz-shell-v3";
+const CACHE = "omnibiz-shell-v4";
 const ASSETS = [
   "./", "./index.html", "./dashboard.html", "./products.html", "./orders.html",
   "./customers.html", "./payments.html", "./deliveries.html", "./settings.html", "./auth.html",
