@@ -11,7 +11,7 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 - Paystack checkout-link initialization for card and bank transfer, with signed webhook verification (test credentials and end-to-end tests still required).
 - Public storefront foundation: business store slug, enable/disable controls, per-product publishing and a public catalogue endpoint/page.
 - Product stock adjustments, low-stock alerts and CSV exports.
-- Order receipts and seven-day completed-sales reporting.
+- Order receipts and seven-day completed-sales reporting; customers can receive an itemised payment receipt by email after server-side Paystack verification.
 - Atomic storefront stock reservations, 30-minute expiry and release on cancellation, with stock movement audit trail.
 - Delivery management with courier assignment, tracking codes and public order progress; free WhatsApp click-to-chat updates.
 - Business email alerts for new orders, verified Paystack payments, dispatches and deliveries, with notification preferences and an event log.
