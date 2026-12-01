@@ -47,5 +47,25 @@ Deno.serve(async(req:Request)=>{
  const result=await response.json().catch(()=>({}));
  if(!response.ok){await admin.from("notification_events").update({status:"failed",error_message:String(result.message||"Email provider rejected the request").slice(0,500)}).eq("id",log.data.id);return reply({error:"Email could not be sent. Check your Resend sender setup and credentials."},502)}
  await admin.from("notification_events").update({status:"sent",provider_reference:result.id||null,sent_at:new Date().toISOString()}).eq("id",log.data.id);
- return reply({sent:true,event_id:log.data.id});
+ // Send order dispatch/delivery updates to the customer contact on the order as well.
+ const customerEmail=String(customer?.email||"").trim();
+ let customerNotified=false;
+ if(customerEmail && ["order_dispatched","order_delivered"].includes(eventType) && customerEmail.toLowerCase()!==recipient.toLowerCase()){
+  const {data:priorCustomer}=await admin.from("notification_events").select("id,status").eq("business_id",businessId).eq("order_id",orderId).eq("event_type",eventType).eq("recipient_email",customerEmail).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(priorCustomer?.status==="sent"){customerNotified=true}
+  else {
+   let customerEventId=priorCustomer?.id;
+   if(customerEventId){await admin.from("notification_events").update({status:"queued",error_message:null}).eq("id",customerEventId)}
+   else {const {data:newEvent}=await admin.from("notification_events").insert({business_id:businessId,order_id:orderId,event_type:eventType,recipient_email:customerEmail,channel:"email",status:"queued"}).select("id").single();customerEventId=newEvent?.id}
+   if(customerEventId){
+    const customerSubject=eventType==="order_dispatched"?"Your order has been dispatched":"Your order has been delivered";
+    const customerHtml="<div style='font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#101828'><h2>"+escapeHtml(customerSubject)+"</h2><p>Hello "+escapeHtml(customer?.name||"there")+",</p><p>Your order <strong>"+escapeHtml(order.reference)+"</strong> from "+escapeHtml(business.name)+" has been updated.</p><p>Current status: "+escapeHtml(order.status)+"</p><p>Thank you for shopping with us.</p></div>";
+    const customerResponse=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resend,"Content-Type":"application/json"},body:JSON.stringify({from,to:[customerEmail],subject:customerSubject+" · "+business.name,html:customerHtml})});
+    const customerResult=await customerResponse.json().catch(()=>({}));
+    await admin.from("notification_events").update(customerResponse.ok?{status:"sent",provider_reference:customerResult.id||null,sent_at:new Date().toISOString(),error_message:null}:{status:"failed",error_message:String(customerResult.message||"Customer email provider rejected the request").slice(0,500)}).eq("id",customerEventId);
+    customerNotified=customerResponse.ok;
+   }
+  }
+ }
+ return reply({sent:true,event_id:log.data.id,customer_notified:customerNotified});
 });
