@@ -16,7 +16,7 @@
   <main class="product-wrap">
     <div class="product-heading">
       <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Products</h1><p>Add and organise the items your business sells.</p></div>
-      <span class="status">● Local demo</span>
+      <span class="status" id="dataMode">Checking storage…</span>
     </div>
     <section class="product-panel">
       <h2>Add a product</h2>
@@ -33,6 +33,6 @@
       <p class="storage-note">Demo notice: products are saved only in this browser on this device. They are not yet synced to an online account or database.</p>
     </section>
   </main>
-  <script src="products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="products.js"></script>
 </body>
 </html>
