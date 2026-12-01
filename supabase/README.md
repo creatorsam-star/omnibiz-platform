@@ -31,7 +31,7 @@ Team access is managed by `team-invitations.sql`. Invitations are bound to an em
 
 ## Business email notifications
 
-The notification preferences and event-log tables are created by `notification-preferences.sql`. The `send-business-notification` Edge Function sends owner/admin-triggered order, dispatch and delivery alerts. The Paystack webhook sends a payment-received alert only after server-side transaction verification. Failed email delivery never reverses a verified payment.
+The notification preferences and event-log tables are created by `notification-preferences.sql`. The `send-business-notification` Edge Function sends owner/admin-triggered order, dispatch and delivery alerts. The Paystack webhook sends a business payment alert and an itemised customer receipt only after server-side transaction verification. Customer receipt delivery can be switched off in Settings. Failed email delivery never reverses a verified payment.
 
 To activate email delivery, create a Resend account and verify a sending domain/address, then add these values in Supabase Dashboard → Edge Functions → Secrets:
 - `RESEND_API_KEY`
