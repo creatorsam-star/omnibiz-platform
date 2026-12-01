@@ -3,7 +3,7 @@ const ASSETS = [
   "./", "./index.html", "./dashboard.html", "./products.html", "./orders.html",
   "./customers.html", "./payments.html", "./settings.html", "./auth.html",
   "./setup.html", "./receipt.html", "./styles.css", "./dashboard.css",
-  "./receipt.css", "./app.js", "./dashboard.js", "./products.js", "./orders.js",
+  "./app.js", "./dashboard.js", "./products.js", "./orders.js",
   "./customers.js", "./payments.js", "./settings.js", "./auth.js",
   "./setup.js", "./receipt.js", "./cloud-store.js", "./supabase-config.js",
   "./export-utils.js", "./manifest.webmanifest", "./icons/omnibiz.svg"
