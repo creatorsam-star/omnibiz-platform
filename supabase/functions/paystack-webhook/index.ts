@@ -77,5 +77,25 @@ Deno.serve(async (req: Request) => {
   if (updateError) return reply({ error: "Payment verified but record update failed; retry webhook" }, 500);
   const syncError = await syncOrderAfterPayment();
   if (syncError) return reply({ error: "Payment verified but order status could not be synchronized; retry webhook" }, 500);
+  // Email alerts are optional. A mail-provider outage must never undo a verified payment.
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  const resendFrom = Deno.env.get("RESEND_FROM_EMAIL");
+  if (resendKey && resendFrom && payment.order_id) {
+    const [{ data: prefs }, { data: business }, { data: order }] = await Promise.all([
+      admin.from("notification_preferences").select("email_payment_received,owner_email").eq("business_id", payment.business_id).maybeSingle(),
+      admin.from("businesses").select("name").eq("id", payment.business_id).maybeSingle(),
+      admin.from("orders").select("reference,total").eq("id", payment.order_id).maybeSingle()
+    ]);
+    const recipient = prefs?.owner_email || "";
+    if (prefs?.email_payment_received !== false && recipient && business && order) {
+      const log = await admin.from("notification_events").insert({ business_id: payment.business_id, order_id: payment.order_id, event_type: "payment_received", recipient_email: recipient, channel: "email", status: "queued" }).select("id").single();
+      if (!log.error) {
+        const safe = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]!));
+        const sent = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: resendFrom, to: [recipient], subject: "Payment received · " + business.name, html: "<h2>Payment confirmed</h2><p>Your OmniBiz business received a verified payment.</p><p>Order: " + safe(order.reference) + "</p><p>Amount: NGN " + safe(Number(order.total).toLocaleString("en-NG", { minimumFractionDigits: 2 })) + "</p>" }) });
+        const mail = await sent.json().catch(() => ({}));
+        await admin.from("notification_events").update(sent.ok ? { status: "sent", provider_reference: mail.id || null, sent_at: new Date().toISOString() } : { status: "failed", error_message: String(mail.message || "Email provider rejected the request").slice(0, 500) }).eq("id", log.data.id);
+      }
+    }
+  }
   return reply({ received: true, verified: true, order_updated: !!payment.order_id });
 });
