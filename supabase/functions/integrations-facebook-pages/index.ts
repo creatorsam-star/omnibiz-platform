@@ -25,8 +25,11 @@ Deno.serve(async req=>{
   const pageToken=await encrypt(selected.access_token);
   const update=await rest(`integration_credentials?business_id=eq.${businessId}&provider=eq.facebook_pages`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider_account_id:String(selected.id),encrypted_access_token:pageToken.ciphertext,access_token_iv:pageToken.iv,encrypted_refresh_token:null,refresh_token_iv:null,updated_at:new Date().toISOString()})});
   if(!update.ok)return json({error:"page_token_storage_failed"},500);
-  const status=await rest(`business_integrations?business_id=eq.${businessId}&provider=eq.facebook_pages`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"connected",provider_account_id:String(selected.id),display_name:selected.name,connected_at:new Date().toISOString(),last_error_code:null,metadata:{page_tasks:selected.tasks??[]},updated_at:new Date().toISOString()})});
+  const graphVersion=Deno.env.get("META_GRAPH_API_VERSION")??"v26.0";
+  const subscribed=await fetch(`https://graph.facebook.com/${graphVersion}/${selected.id}/subscribed_apps?subscribed_fields=messages,messaging_postbacks&access_token=${encodeURIComponent(selected.access_token)}`,{method:"POST"});
+  const webhookSubscribed=subscribed.ok,connectionStatus=webhookSubscribed?"connected":"pending";
+  const status=await rest(`business_integrations?business_id=eq.${businessId}&provider=eq.facebook_pages`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:connectionStatus,provider_account_id:String(selected.id),display_name:selected.name,connected_at:webhookSubscribed?new Date().toISOString():null,last_error_code:webhookSubscribed?null:"webhook_subscription_required",metadata:{page_tasks:selected.tasks??[],webhook_subscribed:webhookSubscribed},updated_at:new Date().toISOString()})});
   if(!status.ok)return json({error:"page_status_update_failed"},500);
-  return json({ok:true,page:{id:selected.id,name:selected.name},status:"connected"});
+  return json({ok:true,page:{id:selected.id,name:selected.name},status:connectionStatus,webhook_subscribed:webhookSubscribed});
  }catch(e){return json({error:e instanceof Error?e.message:"unexpected_error"},500)}
 });
