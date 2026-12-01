@@ -12,6 +12,8 @@ create table if not exists public.team_invitations (
 create index if not exists team_invitations_business_idx on public.team_invitations(business_id,created_at desc);
 alter table public.team_invitations enable row level security;
 revoke all on public.team_invitations from anon,authenticated;
+grant all on public.team_invitations to service_role;
+create policy "Service role manages team invitations" on public.team_invitations for all to service_role using (true) with check (true);
 
 create or replace function public.create_team_invitation(target_business uuid, invite_email text, invite_role text)
 returns table(invitation_id uuid, invite_token text, expires_at timestamptz)
