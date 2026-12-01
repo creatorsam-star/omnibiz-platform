@@ -1,6 +1,6 @@
-const CACHE = "omnibiz-shell-v21";
+const CACHE = "omnibiz-shell-v22";
 const ASSETS = [
-  "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./workspaces.html", "./support.html", "./products.html", "./orders.html",
+  "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./workspaces.html", "./support.html", "./products.html", "./orders.html", "./inventory.html",
   "./customers.html", "./payments.html", "./expenses.html", "./deliveries.html", "./settings.html", "./auth.html", "./ai-studio.html", "./marketing.html",
   "./setup.html", "./receipt.html", "./store.html", "./track-order.html", "./styles.css", "./dashboard.css",
   "./app.js", "./dashboard.js", "./analytics.js", "./team.js", "./join-team.js", "./workspaces.js", "./support.js", "./products.js", "./orders.js",
