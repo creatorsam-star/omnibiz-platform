@@ -8,7 +8,7 @@
 <header class="topbar"><a class="brand" href="index.html">OmniBiz</a>
     <a href="dashboard.html" style="margin-left:16px">Dashboard</a><nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="customers.html">Customers</a><a href="payments.html">Payments</a></nav><a class="button button-small" href="dashboard.html">Dashboard</a></header>
 <main class="product-wrap">
-<div class="product-heading"><div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Payments</h1><p>Keep a record of payments received by your business.</p></div><span class="status">● Record-keeping demo</span></div>
+<div class="product-heading"><div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Payments</h1><p>Keep a record of payments received by your business.</p></div><span class="status" id="dataMode">Checking storage…</span></div>
 <div class="payment-notice"><strong>Important:</strong> This page does not collect money or connect to a bank. It only records payments you have already received outside OmniBiz. Live card and bank-transfer checkout will require a verified payment provider account and secure server-side setup.</div>
 <section class="product-panel"><h2>Record a payment</h2>
 <form id="paymentForm" class="payment-form">
@@ -24,4 +24,4 @@
 <p class="storage-note">Saved only in this browser on this device. Do not enter card numbers, PINs, passwords, OTPs or banking login details here.</p>
 </section>
 <section class="product-panel"><h2>Live payments — planned integration</h2><p>OmniBiz is being prepared for card payments and bank transfers through a licensed payment gateway. Provider availability, fees, settlement times and supported banks will be verified before activation. Secret API keys must never be placed in browser code or committed to GitHub.</p></section>
-</main><script src="payments.js"></script></body></html>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="payments.js"></script></body></html>
