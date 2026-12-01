@@ -68,6 +68,18 @@ The GitHub repository is connected to Cloudflare Workers for static asset hostin
 
 Development uses free tools and free tiers where possible. Production may still incur hosting, database, domain, payment-processing, messaging and API costs. Confirm provider pricing and usage limits before launch.
 
+## Stage 3 — mobile experience and PWA
+
+The mobile optimisation pass adds a shared responsive layer across all 28 HTML entry points:
+- Mobile navigation becomes a horizontally scrollable, touch-friendly navigation rail instead of wrapping into crowded rows.
+- Forms collapse to a single-column layout on narrow screens; inputs use a 16px minimum font size to avoid unwanted mobile browser zoom.
+- Tables remain horizontally scrollable, focus indicators are visible for keyboard users, and layouts respect device safe-area insets.
+- The web app manifest is linked from every page, and the shared mobile bootstrap registers the service worker throughout the app.
+- Chromium-based browsers can show an in-app install prompt when the browser signals that OmniBiz is installable. The prompt is not forced, and users can dismiss it.
+- The service-worker cache version was incremented and the mobile bootstrap was added to the offline shell.
+
+Offline mode is a convenience cache for previously visited static pages and assets; it does not make cloud database operations, authentication, payment checkout or other network-dependent actions work offline. Actual installability and small-screen behaviour still require a real-device smoke test on Android Chrome and iOS Safari.
+
 ## Status
 
 Early development preview.
