@@ -15,6 +15,7 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 - Atomic storefront stock reservations, 30-minute expiry and release on cancellation, with stock movement audit trail.
 - Delivery management with courier assignment, tracking codes and public order progress; free WhatsApp click-to-chat updates.
 - Business email alerts for new orders, verified Paystack payments, dispatches and deliveries, with notification preferences and an event log.
+- Internal customer support inbox with ticket priority, status tracking, customer association and team replies.
 - Installable Progressive Web App foundation with an app manifest, app icon and offline caching for static app pages.
 - Local browser demo mode when no signed-in cloud session is available.
 
