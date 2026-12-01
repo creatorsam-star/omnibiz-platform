@@ -15,13 +15,14 @@
 <label>Customer / payer<input name="payer" required maxlength="80" placeholder="Payer name"></label>
 <label>Amount (₦)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 25000"></label>
 <label>Payment method<select name="method"><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Other</option></select></label>
+<label>Related order<select name="order"><option value="">Not linked to an order</option></select></label>
 <label>Reference / note<input name="reference" maxlength="100" placeholder="Transfer reference (optional)"></label>
 <label>Date received<input name="date" type="date" required></label>
 <button class="button" type="submit">Save payment record</button>
 </form></section>
 <section class="product-panel"><div class="product-list-head"><div><h2>Payment records</h2><button class="button button-small" id="exportCsv" type="button">Export CSV</button><p id="paymentCount">0 records</p></div><strong id="paymentTotal">₦0.00</strong></div>
-<div class="table-scroll"><table><thead><tr><th>Date</th><th>Payer</th><th>Method</th><th>Reference</th><th>Amount</th><th>Action</th></tr></thead><tbody id="paymentRows"><tr><td colspan="6" class="empty-state">No payment records yet.</td></tr></tbody></table></div>
-<p class="storage-note">Saved only in this browser on this device. Do not enter card numbers, PINs, passwords, OTPs or banking login details here.</p>
+<div class="table-scroll"><table><thead><tr><th>Date</th><th>Payer</th><th>Method</th><th>Reference</th><th>Amount</th><th>Record status</th><th>Action</th></tr></thead><tbody id="paymentRows"><tr><td colspan="7" class="empty-state">No payment records yet.</td></tr></tbody></table></div>
+<p class="storage-note">Linked orders help reconcile money received against sales. “Recorded” means entered manually; it is not bank or gateway verification. Do not enter card numbers, PINs, passwords, OTPs or banking login details here.</p>
 </section>
 <section class="product-panel"><h2>Live payments — planned integration</h2><p>OmniBiz is being prepared for card payments and bank transfers through a licensed payment gateway. Provider availability, fees, settlement times and supported banks will be verified before activation. Secret API keys must never be placed in browser code or committed to GitHub.</p></section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script src="cloud-store.js"></script><script src="export-utils.js"></script><script src="payments.js"></script></body></html>
