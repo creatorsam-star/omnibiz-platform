@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101828">
   <title>Customers — OmniBiz</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css"><style>.customer-insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}.customer-insight-grid article{border:1px solid var(--line);border-radius:10px;padding:13px;background:#f8f9fc}.customer-insight-grid small{display:block;color:var(--muted)}.customer-insight-grid strong{display:block;margin-top:5px;font-size:1.1rem}@media(max-width:480px){.customer-insight-grid{grid-template-columns:1fr}}</style>
 </head>
 <body class="app-page">
   <header class="topbar">
@@ -32,11 +32,11 @@
     <section class="product-panel">
       <div class="product-list-head"><div><h2>Customer list</h2><p id="customerCount">0 customers</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button><input class="search-input" id="customerSearch" type="search" placeholder="Search customers…" aria-label="Search customers"></div>
       <div class="table-scroll"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Orders</th><th>Action</th></tr></thead><tbody id="customerRows"><tr><td colspan="5" class="empty-state">No customers yet. Add your first customer above.</td></tr></tbody></table></div>
-      <p class="storage-note">Demo notice: customer details and order matching are stored only in this browser on this device. They are not synced to an online account or database.</p>
+      <p class="storage-note">Customer information is private to your workspace when signed in. Local preview records remain on this device only.</p>
     </section>
     <section class="product-panel" id="customerDetails" hidden>
       <div class="product-list-head"><div><h2 id="detailName">Customer details</h2><p id="detailContact"></p></div><button class="text-button" id="closeDetails" type="button">Close</button></div>
-      <h3 class="history-title">Order history</h3>
+      <div class="customer-insight-grid"><article><small>Total orders</small><strong id="customerOrderTotal">0</strong></article><article><small>Verified spend</small><strong id="customerVerifiedSpend">₦0</strong></article><article><small>Last order</small><strong id="customerLastOrder">—</strong></article></div><h3 class="history-title">Order history</h3>
       <div id="historyList" class="history-list"></div>
     </section>
   </main>
