@@ -45,11 +45,11 @@ All public application tables have RLS enabled, including private team invitatio
 3. Open `dashboard.html` to manage the business workspace.
 4. Use `setup.html` to check the cloud connection.
 
-If the Supabase email confirmation link does not return to the app, configure the Supabase Auth Site URL and Redirect URLs to include the deployed GitHub Pages address.
+For the Cloudflare Worker deployment, set the Supabase Auth Site URL to `https://omnibiz-platform.philipssamuel127.workers.dev` and add that exact origin plus `https://omnibiz-platform.philipssamuel127.workers.dev/auth.html` to the allowed Redirect URLs. The signup flow requests `auth.html` as its email-confirmation destination. Until these URLs are added in Supabase Dashboard → Authentication → URL Configuration, email confirmation may redirect to the wrong site or be rejected.
 
 ## Deployment
 
-A GitHub Actions workflow at `.github/workflows/deploy.yml` deploys the static site to GitHub Pages after pushes to `main`. In repository **Settings → Pages**, choose **GitHub Actions** as the build and deployment source if it is not already selected. The first deployment must finish before the HTTPS app can be installed on a phone.
+The GitHub repository is connected to Cloudflare Workers for static asset hosting. The deployment URL is `https://omnibiz-platform.philipssamuel127.workers.dev`. The committed `wrangler.jsonc` defines the static asset directory; pushes to `main` should trigger the Cloudflare deployment configured in the Cloudflare dashboard. GitHub Pages workflow remains available as a fallback.
 
 ## Important limitations
 
