@@ -61,3 +61,10 @@ begin
 end; $$;
 revoke all on function public.list_notification_events(uuid) from public,anon,authenticated;
 grant execute on function public.list_notification_events(uuid) to authenticated;
+alter table public.notification_preferences add column if not exists email_customer_receipt boolean not null default true;
+alter table public.notification_events drop constraint if exists notification_events_event_type_check;
+alter table public.notification_events add constraint notification_events_event_type_check
+check(event_type in ('order_created','payment_received','customer_receipt','order_dispatched','order_delivered','notification_failed'));
+create index if not exists notification_events_customer_receipts_idx
+on public.notification_events(business_id,order_id,created_at desc)
+where event_type='customer_receipt';
