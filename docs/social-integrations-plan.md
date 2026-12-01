@@ -1,6 +1,6 @@
 # Social integrations implementation plan
 
-Status: regular WhatsApp click-to-chat and TikTok manual-share handoffs are implemented in the repository; device QA remains pending. No external provider account is connected. OAuth credentials, provider webhooks and automatic publishing/messaging are not configured.
+Status: regular WhatsApp click-to-chat and TikTok manual-share handoffs are implemented. OAuth start/callback, encrypted token storage, refresh/disconnect, Meta Page selection, WhatsApp Embedded Signup v5 and signed Meta webhook functions are deployed. No provider account is connected yet; app secrets, review and end-to-end tests remain.
 
 ## 1. Regular WhatsApp — available manual handoff
 - Customer-profile click-to-chat normalizes Nigerian 11-digit numbers to country code 234 and accepts international numbers, then opens `https://wa.me/<number>`.
@@ -8,7 +8,7 @@ Status: regular WhatsApp click-to-chat and TikTok manual-share handoffs are impl
 - No WhatsApp Business API credentials are required. This does not read chats, synchronize an inbox, send in the background, or provide delivery/read receipts.
 - Next QA: test Nigerian/international, missing/invalid numbers, Android WhatsApp installed/not installed, and browser fallback. Add an order-level handoff only after confirming the customer/order data model.
 
-## 2. WhatsApp Business Platform — planned Cloud API
+## 2. WhatsApp Business Platform — Embedded Signup v5 flow deployed; provider configuration and tests pending
 - Use Meta's WhatsApp Business Platform Cloud API, not the regular WhatsApp app.
 - For merchant onboarding, evaluate Meta Embedded Signup. Meta's current partner onboarding material calls for App Review and Advanced Access to `business_management` and `whatsapp_business_management`; messaging use also needs `whatsapp_business_messaging`.
 - Required assets and steps include a Meta developer app, business portfolio, WhatsApp Business Account (WABA), registered phone number, webhook subscriptions, customer opt-in, approved templates where required, token lifecycle management and policy-compliant messaging windows.
