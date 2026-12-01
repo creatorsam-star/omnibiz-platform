@@ -111,3 +111,8 @@ The Orders workspace includes searchable order lists and status filters, interna
 ## Inventory and supplier management
 
 The Inventory workspace manages suppliers, one-product purchase orders, stock receipts, manual stock adjustments, reorder thresholds and recent inventory movements. Receiving an ordered purchase order uses a transactional database function to add stock, record the purchase movement and update product unit cost using a weighted average where prior cost is known. Manual stock adjustments require a reason and are recorded in the inventory ledger. Purchase order receipt status is controlled by the secure RPC; browser clients cannot mark orders received directly. The workspace currently requires a signed-in cloud session; local demo inventory writes are not enabled. Historical order deductions remain in the separate stock_movements table, while this page currently lists new purchase and manual adjustment movements.
+
+
+## Business finance and supplier payments
+
+The Finance workspace summarizes provider-verified customer receipts, recorded expenses, manually recorded supplier payments, net cash movement, outstanding customer order balances, supplier balances based on received purchase orders, and known-cost gross profit estimates. Supplier payments are stored separately from operating expenses: do not record the same supplier payment in both places. Customer receivables exclude manually recorded/unverified payment entries. Supplier payments can be linked to received purchase orders and are validated against the selected supplier and business. This is a management ledger, not bank-feed integration, audited accounting or tax advice. Apply `supabase/finance-accounting.sql` to provision the supplier payment table and policies.
