@@ -248,3 +248,73 @@ grant select, update on public.profiles to authenticated;
 grant select, update on public.businesses to authenticated;
 grant select, insert, update, delete on public.business_members to authenticated;
 grant select, insert, update, delete on public.products, public.customers, public.orders, public.order_items, public.payment_records to authenticated;
+
+
+-- Prevent cross-business references and prevent changing the business owner
+-- through ordinary table updates. These checks run inside PostgreSQL.
+create or replace function public.validate_business_references()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_table_name = 'orders' and new.customer_id is not null then
+    if not exists (
+      select 1 from public.customers c
+      where c.id = new.customer_id and c.business_id = new.business_id
+    ) then
+      raise exception 'Customer must belong to the same business as the order';
+    end if;
+  elsif tg_table_name = 'order_items' and new.product_id is not null then
+    if not exists (
+      select 1 from public.orders o
+      join public.products p on p.id = new.product_id
+      where o.id = new.order_id and o.business_id = p.business_id
+    ) then
+      raise exception 'Product must belong to the same business as the order';
+    end if;
+  elsif tg_table_name = 'payment_records' and new.order_id is not null then
+    if not exists (
+      select 1 from public.orders o
+      where o.id = new.order_id and o.business_id = new.business_id
+    ) then
+      raise exception 'Order must belong to the same business as the payment';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists orders_validate_business_refs on public.orders;
+create trigger orders_validate_business_refs
+before insert or update of business_id, customer_id on public.orders
+for each row execute function public.validate_business_references();
+
+drop trigger if exists order_items_validate_business_refs on public.order_items;
+create trigger order_items_validate_business_refs
+before insert or update of order_id, product_id on public.order_items
+for each row execute function public.validate_business_references();
+
+drop trigger if exists payments_validate_business_refs on public.payment_records;
+create trigger payments_validate_business_refs
+before insert or update of business_id, order_id on public.payment_records
+for each row execute function public.validate_business_references();
+
+create or replace function public.prevent_business_owner_change()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.owner_id <> old.owner_id then
+    raise exception 'Business ownership changes must use a dedicated transfer workflow';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists businesses_owner_immutable on public.businesses;
+create trigger businesses_owner_immutable
+before update of owner_id on public.businesses
+for each row execute function public.prevent_business_owner_change();
