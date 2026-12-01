@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
   const reference = "ob_" + crypto.randomUUID().replaceAll("-", "");
   const { error: pendingError } = await userClient.from("payment_records").insert({
     business_id: order.business_id, order_id: order.id, payer_name: body.email,
-    amount: Number(order.total), method: "paystack", reference, status: "pending"
+    amount: Number(order.total), method: "other", reference, status: "pending"
   });
   if (pendingError) return reply({ error: "Could not create pending payment record" }, 500);
 
