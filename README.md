@@ -8,6 +8,7 @@ OmniBiz is a mobile-friendly business management platform in active development,
 - Supabase email/password sign-in and account creation foundation.
 - Business workspace creation through a database RPC.
 - Cloud-backed product, customer, order and payment-bookkeeping records for signed-in users.
+- CSV exports for products, orders, customers, payment records and the seven-day sales report.
 - Local browser demo fallback when no Supabase session is active.
 - PostgreSQL schema with row-level security (RLS), tenant membership and business-reference checks.
 
