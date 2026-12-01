@@ -106,3 +106,8 @@ Customer profiles support editable contact details, internal notes, tags, follow
 ## Advanced order management
 
 The Orders workspace includes searchable order lists and status filters, internal staff notes, an append-only activity timeline for order creation and status changes, and partial-fulfilment records per order line. Database checks prevent cumulative fulfilled quantities from exceeding the ordered quantity. Activity, notes and fulfilment records are workspace-scoped and protected by RLS; only owner/admin/staff can add notes or record fulfilments. Fulfilment records describe dispatch/handover quantities and do not themselves update courier delivery status or trigger stock deduction. Order status completion continues to use the existing inventory fulfilment trigger.
+
+
+## Inventory and supplier management
+
+The Inventory workspace manages suppliers, one-product purchase orders, stock receipts, manual stock adjustments, reorder thresholds and recent inventory movements. Receiving an ordered purchase order uses a transactional database function to add stock, record the purchase movement and update product unit cost using a weighted average where prior cost is known. Manual stock adjustments require a reason and are recorded in the inventory ledger. Purchase order receipt status is controlled by the secure RPC; browser clients cannot mark orders received directly. The workspace currently requires a signed-in cloud session; local demo inventory writes are not enabled. Historical order deductions remain in the separate stock_movements table, while this page currently lists new purchase and manual adjustment movements.
