@@ -91,7 +91,7 @@ begin
  for expired_order in
   select r.order_id from public.stock_reservations r join public.orders o on o.id=r.order_id
   where r.status='reserved' and r.expires_at<=now() and o.status='pending'
-   and r.id=(select min(r2.id) from public.stock_reservations r2 where r2.order_id=r.order_id and r2.status='reserved' and r2.expires_at<=now())
+   and r.id=(select r2.id from public.stock_reservations r2 where r2.order_id=r.order_id and r2.status='reserved' and r2.expires_at<=now() order by r2.id limit 1)
   order by r.order_id for update of r skip locked
  loop
   update public.orders set status='cancelled',updated_at=now() where id=expired_order.order_id and status='pending';
