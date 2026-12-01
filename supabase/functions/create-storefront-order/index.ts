@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
 
   const orderItems = products.map((p: any) => ({
     order_id: order.id, product_id: p.id, item_name: p.name,
-    quantity: quantities.get(p.id)!, unit_price: Number(p.price), unit_cost: Number(p.cost_price || 0)
+    quantity: quantities.get(p.id)!, unit_price: Number(p.price), unit_cost: p.cost_price === null ? null : Number(p.cost_price)
   }));
   const { error: itemsError } = await db.from("order_items").insert(orderItems);
   if (itemsError) {
