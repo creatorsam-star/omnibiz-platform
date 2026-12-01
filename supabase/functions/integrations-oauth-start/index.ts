@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
     const pending = await rest("business_integrations?on_conflict=business_id,provider", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ business_id: businessId, provider, status: "pending", connected_by: user.id, last_error_code: null }),
+      body: JSON.stringify({ business_id: businessId, provider, status: "pending", connected_by: user.id, provider_account_id: null, display_name: null, granted_scopes: [], connected_at: null, last_error_code: null, metadata: {} }),
     });
     if (!pending.ok) return json({ error: "integration_record_failed" }, 500);
     return json({ authorization_url: authorizeUrl.toString(), expires_at: expiresAt });
