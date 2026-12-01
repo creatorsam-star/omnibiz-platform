@@ -1,10 +1,10 @@
-const CACHE = "omnibiz-shell-v24";
+const CACHE = "omnibiz-shell-v25";
 const ASSETS = [
-  "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./workspaces.html", "./support.html", "./products.html", "./orders.html", "./inventory.html", "./finance.html",
+  "./", "./index.html", "./dashboard.html", "./analytics.html", "./team.html", "./join-team.html", "./workspaces.html", "./support.html", "./products.html", "./orders.html", "./inventory.html", "./finance.html", "./billing.html",
   "./inventory.html", "./customers.html", "./payments.html", "./expenses.html", "./deliveries.html", "./settings.html", "./auth.html", "./ai-studio.html", "./marketing.html",
   "./setup.html", "./receipt.html", "./store.html", "./track-order.html", "./styles.css", "./dashboard.css",
   "./app.js", "./dashboard.js", "./analytics.js", "./team.js", "./join-team.js", "./workspaces.js", "./support.js", "./products.js", "./orders.js",
-  "./inventory.js", "./finance.js", "./customers.js", "./payments.js", "./expenses.js", "./deliveries.js", "./settings.js", "./auth.js", "./ai-studio.js", "./marketing.js",
+  "./inventory.js", "./finance.js", "./billing.js", "./customers.js", "./payments.js", "./expenses.js", "./deliveries.js", "./settings.js", "./auth.js", "./ai-studio.js", "./marketing.js",
   "./setup.js", "./receipt.js", "./store.js", "./track-order.js", "./cloud-store.js", "./supabase-config.js",
   "./export-utils.js", "./manifest.webmanifest", "./icons/omnibiz.svg"
 ];
