@@ -6,10 +6,10 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 
 - Responsive website and mobile dashboard with business reports and analytics (revenue, order statuses, product sales, payment methods and CSV export); dashboard shows estimated inventory value only for products with known unit costs.
 - Workspace team management with email-bound, seven-day invitation links and owner/admin/staff/viewer roles, plus a workspace switcher for people who belong to multiple businesses.
-- Supabase email/password authentication, business workspaces and self-service password reset.
+- Supabase email/password authentication, business workspaces and self-service password reset. Customer email magic-link accounts provide order history and loyalty points.
 - Cloud-backed products, customers, orders and payment bookkeeping.
 - Paystack checkout-link initialization for card and bank transfer, with signed webhook verification (test credentials and end-to-end tests still required).
-- Public storefront foundation: business store slug, enable/disable controls, per-product publishing and a public catalogue endpoint/page.
+- Public storefront with product catalogue, product categories, discount codes and moderated verified-purchase reviews. Customer accounts use email magic links, order history and loyalty points awarded automatically for verified payments.
 - Product stock adjustments, low-stock alerts and CSV exports.
 - Order receipts and seven-day completed-sales reporting; customers can receive an itemised payment receipt by email after server-side Paystack verification.
 - Atomic storefront stock reservations, 30-minute expiry and release on cancellation, with stock movement audit trail.
@@ -36,14 +36,14 @@ The following database SQL modules have been applied to the connected project:
 - `supabase/notification-preferences.sql`
 - `supabase/support-inbox.sql`
 - `supabase/expenses.sql`
-- `supabase/product-cost-tracking.sql`
+- `supabase/customer-accounts-loyalty-reviews.sql`\n- `supabase/product-cost-tracking.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
 All public application tables have RLS enabled, including private team invitations, notification records, support tickets and stock reservations.
 
 ## Getting started
 
-1. Open `auth.html` to create an account or sign in.
+1. Open `auth.html` to create a business account or sign in. Customers can use `customer-portal.html` to request a secure email sign-in link after placing an order with the same email address.
 2. If email confirmation is enabled, confirm the message sent by Supabase, then return and sign in.
 3. Open `dashboard.html` to manage the business workspace.
 4. Use `setup.html` to check the cloud connection.
