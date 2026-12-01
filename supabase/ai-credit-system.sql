@@ -78,13 +78,18 @@ begin
  if p_amount is null or p_amount<1 or p_amount>10000 then raise exception 'Invalid credit amount' using errcode='22023'; end if;
  if p_usage_type is null or length(trim(p_usage_type))<2 or length(p_usage_type)>60 then raise exception 'Invalid usage type' using errcode='22023'; end if;
  if p_idempotency_key is null or length(p_idempotency_key)<12 or length(p_idempotency_key)>128 then raise exception 'A valid idempotency key is required' using errcode='22023'; end if;
- if not exists(select 1 from public.business_members m where m.business_id=p_business_id and m.user_id=v_user_id) then
-  raise exception 'Workspace access denied' using errcode='42501';
+ if not exists(select 1 from public.business_members m where m.business_id=p_business_id and m.user_id=v_user_id and m.role in ('owner','admin','staff')) then
+  raise exception 'Workspace role cannot use AI credits' using errcode='42501';
  end if;
  insert into public.ai_credit_wallets(business_id) values(p_business_id) on conflict(business_id) do nothing;
  select * into v_wallet from public.ai_credit_wallets where business_id=p_business_id for update;
  select * into v_existing from public.ai_credit_ledger where business_id=p_business_id and idempotency_key=p_idempotency_key;
- if found then return jsonb_build_object('ok',true,'already_processed',true,'balance',v_wallet.balance); end if;
+ if found then
+  if v_existing.amount <> -p_amount or v_existing.usage_type is distinct from p_usage_type then
+   raise exception 'Idempotency key was already used for a different request' using errcode='22023';
+  end if;
+  return jsonb_build_object('ok',true,'already_processed',true,'balance',v_wallet.balance);
+ end if;
  if v_wallet.balance<p_amount then return jsonb_build_object('ok',false,'reason','insufficient_credits','balance',v_wallet.balance); end if;
  update public.ai_credit_wallets set balance=balance-p_amount,updated_at=now() where business_id=p_business_id returning * into v_wallet;
  insert into public.ai_credit_ledger(business_id,amount,entry_type,idempotency_key,usage_type,metadata,created_by)
