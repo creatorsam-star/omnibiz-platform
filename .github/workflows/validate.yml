@@ -30,5 +30,11 @@ jobs:
           deno check supabase/functions/create-storefront-order/index.ts
           deno check supabase/functions/public-order-status/index.ts
           deno check supabase/functions/customer-portal/index.ts
+      - name: Type-check Paystack Edge Functions
+        run: |
+          deno check supabase/functions/paystack-initialize/index.ts
+          deno check supabase/functions/paystack-webhook/index.ts
       - name: Test customer portal helpers
         run: deno test supabase/functions/customer-portal/helpers_test.ts
+      - name: Test Paystack webhook signature verification
+        run: deno test supabase/functions/paystack-webhook/signature_test.ts
