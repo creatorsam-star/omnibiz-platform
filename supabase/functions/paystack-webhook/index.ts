@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
   const resendFrom = Deno.env.get("RESEND_FROM_EMAIL");
   if (resendKey && resendFrom && payment.order_id) {
     const [{ data: prefs }, { data: business }, { data: order }] = await Promise.all([
-      admin.from("notification_preferences").select("email_payment_received,owner_email").eq("business_id", payment.business_id).maybeSingle(),
+      admin.from("notification_preferences").select("email_payment_received,email_customer_receipt,owner_email").eq("business_id", payment.business_id).maybeSingle(),
       admin.from("businesses").select("name").eq("id", payment.business_id).maybeSingle(),
       admin.from("orders").select("reference,total,status,notes,customers(name,email),order_items(item_name,quantity,unit_price)").eq("id", payment.order_id).maybeSingle()
     ]);
