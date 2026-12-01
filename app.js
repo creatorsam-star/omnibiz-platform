@@ -17,3 +17,4 @@ document.getElementById("demoButton")?.addEventListener("click", () => {
   const roadmap = document.querySelector(".roadmap");
   if (roadmap) roadmap.scrollIntoView({ behavior: "smooth", block: "center" });
 });
+\n\nif ("serviceWorker" in navigator && location.protocol.startsWith("http")) {\n  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));\n}\n
