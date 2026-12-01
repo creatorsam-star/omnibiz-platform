@@ -96,3 +96,8 @@ The database includes a workspace-scoped AI credit wallet and append-only usage 
 - Workspace members can view campaigns; owner/admin/staff roles can create, edit and delete. Row-level security is enabled.
 - AI drafting uses the existing `ai-generate-content` Edge Function and one credit per request. Configure `AI_API_URL`, `AI_API_KEY` and `AI_MODEL` in Supabase Function Secrets to enable it.
 - WhatsApp opens a prefilled `wa.me` message for the user to review and send. No social platform is automatically published to, and scheduled status is a reminder/planning field rather than an automated publishing job.
+
+
+## Customer relationship management (CRM)
+
+Customer profiles support editable contact details, internal notes, tags, follow-up date/time and follow-up notes, plus a last-contacted timestamp. The customer list can be filtered by repeat customers, customers with no orders, overdue follow-ups and upcoming follow-ups. Customer search includes tags; CSV export includes CRM fields. Cloud customer updates remain protected by the existing customer-table RLS policies. Local demo CRM data is stored only in this browser. Follow-up dates are reminders in the app; automatic push/email reminders are not yet enabled.
