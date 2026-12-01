@@ -27,7 +27,8 @@ Deno.serve(async req=>{
       }else{
         const graph=Deno.env.get("META_GRAPH_API_VERSION")??"v24.0";
         const host=provider==="instagram"?"https://graph.instagram.com":"https://graph.facebook.com";
-        revokeAttempted=true;const r=await fetch(`${host}/${graph}/me/permissions?access_token=${encodeURIComponent(token)}`,{method:"DELETE"});
+        const versioned=provider==="instagram"?"":`/${graph}`;
+        revokeAttempted=true;const r=await fetch(`${host}${versioned}/me/permissions?access_token=${encodeURIComponent(token)}`,{method:"DELETE"});
         revokeSucceeded=r.ok;
       }
     }catch{/* local credential removal is still enforced */}
