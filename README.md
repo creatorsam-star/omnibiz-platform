@@ -4,7 +4,7 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 
 ## Current features
 
-- Responsive website and dashboard.
+- Responsive website and dashboard with business reports and analytics (revenue, order statuses, product sales, payment methods and CSV export).
 - Supabase email/password authentication and business workspaces.
 - Cloud-backed products, customers, orders and payment bookkeeping.
 - Paystack checkout-link initialization for card and bank transfer, with signed webhook verification (test credentials and end-to-end tests still required).
