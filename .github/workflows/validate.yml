@@ -29,3 +29,4 @@ jobs:
           deno check supabase/functions/public-storefront/index.ts
           deno check supabase/functions/create-storefront-order/index.ts
           deno check supabase/functions/public-order-status/index.ts
+          deno check supabase/functions/customer-portal/index.ts
