@@ -1,4 +1,4 @@
-name: Validate OmniBiz JavaScript and assets
+name: Validate OmniBiz JavaScript, assets and Edge Functions
 on:
   push:
     branches: [main]
@@ -21,3 +21,11 @@ jobs:
           done
       - name: Check local page and asset references
         run: node scripts/validate-assets.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check public Edge Functions
+        run: |
+          deno check supabase/functions/public-storefront/index.ts
+          deno check supabase/functions/create-storefront-order/index.ts
+          deno check supabase/functions/public-order-status/index.ts
