@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <title>Customers — OmniBiz</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+  <header class="topbar">
+    <a class="brand" href="index.html">OmniBiz</a>
+    <nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="customers.html">Customers</a></nav>
+    <a class="button button-small" href="index.html">Home</a>
+  </header>
+  <main class="product-wrap">
+    <div class="product-heading">
+      <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Customers</h1><p>Keep customer contact details and order history organised.</p></div>
+      <span class="status">● Local demo</span>
+    </div>
+    <section class="product-panel">
+      <h2>Add a customer</h2>
+      <form id="customerForm" class="customer-form">
+        <label>Full name<input name="name" id="customerFullName" required maxlength="80" placeholder="Customer's full name"></label>
+        <label>Phone number<input name="phone" type="tel" maxlength="30" placeholder="e.g. 08012345678"></label>
+        <label>Email address<input name="email" type="email" maxlength="120" placeholder="name@example.com"></label>
+        <label>Notes<textarea name="notes" rows="2" maxlength="300" placeholder="Optional notes"></textarea></label>
+        <button class="button" type="submit">Save customer</button>
+      </form>
+    </section>
+    <section class="product-panel">
+      <div class="product-list-head"><div><h2>Customer list</h2><p id="customerCount">0 customers</p></div><input class="search-input" id="customerSearch" type="search" placeholder="Search customers…" aria-label="Search customers"></div>
+      <div class="table-scroll"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Orders</th><th>Action</th></tr></thead><tbody id="customerRows"><tr><td colspan="5" class="empty-state">No customers yet. Add your first customer above.</td></tr></tbody></table></div>
+      <p class="storage-note">Demo notice: customer details and order matching are stored only in this browser on this device. They are not synced to an online account or database.</p>
+    </section>
+    <section class="product-panel" id="customerDetails" hidden>
+      <div class="product-list-head"><div><h2 id="detailName">Customer details</h2><p id="detailContact"></p></div><button class="text-button" id="closeDetails" type="button">Close</button></div>
+      <h3 class="history-title">Order history</h3>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+  <script src="customers.js"></script>
+</body>
+</html>
