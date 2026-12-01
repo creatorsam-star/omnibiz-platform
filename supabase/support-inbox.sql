@@ -33,7 +33,7 @@ create policy "Operators update support tickets" on public.support_tickets for u
 drop policy if exists "Workspace members read ticket messages" on public.support_ticket_messages;
 create policy "Workspace members read ticket messages" on public.support_ticket_messages for select to authenticated using(public.has_business_role(business_id,array['owner','admin','staff','viewer']));
 drop policy if exists "Operators add ticket messages" on public.support_ticket_messages;
-create policy "Operators add ticket messages" on public.support_ticket_messages for insert to authenticated with check(public.has_business_role(business_id,array['owner','admin','staff']) and sender_id=auth.uid() and exists(select 1 from public.support_tickets t where t.id=ticket_id and t.business_id=business_id));
+create policy "Operators add ticket messages" on public.support_ticket_messages for insert to authenticated with check(public.has_business_role(business_id,array['owner','admin','staff']) and sender_id=auth.uid() and exists(select 1 from public.support_tickets t where t.id=support_ticket_messages.ticket_id and t.business_id=support_ticket_messages.business_id));
 grant select on public.support_tickets,public.support_ticket_messages to authenticated;
 grant insert,update on public.support_tickets to authenticated;
 grant select,insert on public.support_ticket_messages to authenticated;
