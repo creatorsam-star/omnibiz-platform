@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
   let body:any;try{body=await req.json()}catch{return reply({error:"Invalid request"},400)}
   const {order_id,order_item_id,rating,review_text}=body||{};
   if(typeof order_id!=="string"||typeof order_item_id!=="string"||!Number.isInteger(rating)||rating<1||rating>5||String(review_text||"").length>1200)return reply({error:"Check the review details"},400);
-  const {data:order,error}=await admin.from("orders").select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)").eq("id",order_id).eq("order_items.id",order_item_id).ilike("customers.email",email).maybeSingle();
+  const {data:order,error}=await admin.from("orders").select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)").eq("id",order_id).eq("order_items.id",order_item_id).eq("customers.email",email).maybeSingle();
   if(error||!order)return reply({error:"This order does not belong to your account"},403);
   const {data:paid}=await admin.from("payment_records").select("id").eq("order_id",order.id).eq("business_id",order.business_id).eq("status","verified").limit(1);
   if(!paid?.length)return reply({error:"Reviews are available after payment is verified"},403);
@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
   if(insertError)return reply({error:insertError.code==="23505"?"You have already reviewed this item.":insertError.message},400);
   return reply({review});
  }
- const {data:customers,error}=await admin.from("customers").select("id,business_id,name").ilike("email",email);
+ const {data:customers,error}=await admin.from("customers").select("id,business_id,name").in("email",[...new Set([email,user.email.trim()])]);
  if(error)return reply({error:"Could not load customer profile"},500);
  if(!customers?.length)return reply({error:"No customer profile matches this email yet. Place an order with this email first."},404);
  const accounts=[];
