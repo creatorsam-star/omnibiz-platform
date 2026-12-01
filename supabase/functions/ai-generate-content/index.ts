@@ -10,6 +10,7 @@ Deno.serve(async(req:Request)=>{
  const apiUrl=Deno.env.get("AI_API_URL"),apiKey=Deno.env.get("AI_API_KEY"),model=Deno.env.get("AI_MODEL");
  if(!url||!anon||!service)return reply({error:"Server configuration unavailable"},503);
  if(!apiUrl||!apiKey||!model)return reply({error:"AI generation is not enabled yet. An administrator must configure AI_API_URL, AI_API_KEY and AI_MODEL in Supabase Function Secrets. No credits have been charged."},503);
+ let endpoint:string;try{const parsed=new URL(apiUrl);if(!["https:","http:"].includes(parsed.protocol))throw new Error();endpoint=parsed.toString()}catch{return reply({error:"AI provider endpoint configuration is invalid. No credits have been charged."},503);}
  const authorization=req.headers.get("Authorization")||"";
  if(!authorization.startsWith("Bearer "))return reply({error:"Sign in required"},401);
  const client=createClient(url,anon,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
@@ -29,7 +30,6 @@ Deno.serve(async(req:Request)=>{
  const charged=await client.rpc("consume_ai_credits",{p_business_id:businessId,p_amount:1,p_usage_type:"text_"+contentType,p_idempotency_key:idempotencyKey});
  if(charged.error)return reply({error:"Could not reserve an AI credit."},500);
  if(!charged.data?.ok)return reply({error:"Not enough AI credits. Claim today's free credits in Settings.",balance:charged.data?.balance??0},402);
- let endpoint:string;try{const parsed=new URL(apiUrl);if(!["https:","http:"].includes(parsed.protocol))throw new Error();endpoint=parsed.toString()}catch{return reply({error:"AI provider endpoint configuration is invalid."},503)}
  let providerResponse:Response;
  try{providerResponse=await fetch(endpoint,{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:[{role:"system",content:"You are a practical marketing assistant for small businesses. "+types[contentType]+". Use the requested tone: "+tone+". Be truthful; do not invent product specifications, prices, guarantees or contact details."},{role:"user",content:prompt}],temperature:0.7,max_tokens:700}),signal:AbortSignal.timeout(45000)})}
  catch{const refunded=await refund("provider_unreachable");return reply({error:refunded?"The AI provider could not be reached. Your credit was refunded.":"The AI provider could not be reached. Please contact support to check your credit balance."},502)}
