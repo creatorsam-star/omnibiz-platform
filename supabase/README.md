@@ -23,7 +23,7 @@ This folder contains the first database migration for OmniBiz.
 
 The OmniBiz frontend connects to this Supabase project through the publishable key and RLS. Additional SQL modules in this folder provide stock management, inventory fulfilment, storefront settings, performance indexes, storefront stock reservations and delivery tracking. Apply the relevant SQL modules to a new project in dependency order; this repository’s connected project already has them applied.
 
-The storefront reservation module enables pg_cron and schedules `expire_storefront_stock_reservations()` every five minutes. Reservations expire after 30 minutes; cancellation returns reserved stock. Before production, add automated RLS tests, audit logs, backup/restore procedures, durable rate limits and full payment-provider end-to-end verification.
+The storefront reservation module enables pg_cron and schedules `expire_storefront_stock_reservations()` every five minutes. Reservations expire after 30 minutes; cancellation returns reserved stock. The connected project’s cron schedule is active and its latest five recorded runs succeeded. The migration selects expired rows with an ordered UUID subquery (not `min(uuid)`). Before production, add automated RLS tests, audit logs, backup/restore procedures, durable rate limits and full payment-provider end-to-end verification.
 
 
 Team access is managed by `team-invitations.sql`. Invitations are bound to an email address, stored as token hashes, expire after seven days and are accepted only by a signed-in account with the matching email. The owner/admin shares the generated link manually; automatic email delivery is not configured.
