@@ -55,3 +55,25 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - Verify a transaction server-side using `GET /transaction/verify/{reference}`; require `data.status = success`, expected NGN currency and exact expected amount before marking a payment verified.
 - Webhook endpoint must read raw bytes before JSON parsing, reject invalid/old signatures, and be idempotent. Never treat a callback redirect as proof of payment.
 - Paystack's current webhook signing-secret format is timestamped `Paystack-Signature`; do not rely only on old examples that use `X-Paystack-Signature`.
+
+
+## Deployed Supabase Edge Functions
+
+Both backend functions are deployed to the OmniBiz Supabase project:
+
+- `paystack-initialize` — authenticated endpoint. Accepts an order ID and customer email, loads the order total from the database, checks business membership, creates a pending payment record, and asks Paystack for a hosted checkout URL.
+- `paystack-webhook` — public webhook endpoint. Validates Paystack's timestamped `Paystack-Signature`, verifies the transaction directly with Paystack, checks the reference/currency/amount, and only then marks the payment record `verified`. Duplicate successful events are handled safely.
+- Neither function automatically fulfils an order. Payment and fulfilment remain separate.
+
+### One-time owner setup still required
+
+The Supabase connector available to this build can deploy functions but does not expose a secret-management action. Add these values yourself in Supabase Dashboard → Edge Functions → Secrets:
+
+- `PAYSTACK_SECRET_KEY` — use the Paystack **test** secret key first.
+- `PAYSTACK_WEBHOOK_SECRET` — generate a Paystack **test webhook signing secret** (starts with `whsec_`).
+
+Never put either value in GitHub, the browser, or this chat. Configure Paystack's test webhook URL as:
+
+`https://lakgfnhuucajpmcbaioz.supabase.co/functions/v1/paystack-webhook`
+
+Do not enable live payments until test transactions, webhook verification, and the business's Paystack verification are complete.
