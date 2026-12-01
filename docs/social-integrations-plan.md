@@ -1,94 +1,84 @@
 # Social integrations implementation plan
 
-Status: the regular WhatsApp customer click-to-chat action is implemented in code; browser/device QA is pending. No provider account is connected and no OAuth credentials or webhooks are configured.
+Status: regular WhatsApp click-to-chat and TikTok manual-share handoffs are implemented in the repository; device QA remains pending. No external provider account is connected. OAuth credentials, provider webhooks and automatic publishing/messaging are not configured.
 
-## Product tracks
+## 1. Regular WhatsApp — available manual handoff
+- Customer-profile click-to-chat normalizes Nigerian 11-digit numbers to country code 234 and accepts international numbers, then opens `https://wa.me/<number>`.
+- The user reviews the prefilled message and manually sends it in WhatsApp.
+- No WhatsApp Business API credentials are required. This does not read chats, synchronize an inbox, send in the background, or provide delivery/read receipts.
+- Next QA: test Nigerian/international, missing/invalid numbers, Android WhatsApp installed/not installed, and browser fallback. Add an order-level handoff only after confirming the customer/order data model.
 
-### 1. Regular WhatsApp (no Business API)
-Purpose: let a merchant contact a customer using the WhatsApp app already installed on their phone.
-
-Initial implementation:
-- Customer profile click-to-chat action has been added in `customers.html` / `customers.js`. It normalizes Nigerian 11-digit numbers to the 234 country code and accepts international numbers, then opens a `https://wa.me/<number>` link. Browser/device QA is still pending.
-- Next: add the same user-initiated handoff to order details after confirming the order/customer data model.
-- Offer a short, editable prefilled message containing only the relevant order reference or customer-service prompt.
-- Let the user review and send inside WhatsApp. Never send in the background.
-- Do not request WhatsApp credentials, read private chats, sync the inbox, or claim delivery/read receipts.
-
-This track is lightweight and does not require WhatsApp Business Platform access. It is a click-to-chat handoff, not a full account integration.
-
-### 2. WhatsApp Business Platform (Cloud API)
-Purpose: approved business messaging and inbound webhook events.
-
-Required later:
-- Meta developer app and WhatsApp Business Platform product.
-- Business portfolio/WABA and phone-number registration.
-- OAuth or business authorization, least-privilege permissions, webhook verification and signature checks.
-- Server-side credential storage, token encryption/rotation, disconnect and deletion flows.
-- Template approval and opt-in tracking for business-initiated messages.
-- Respect WhatsApp pricing, messaging windows, quality limits and regional availability.
-
-Never send marketing or transactional messages without the required consent, template, and policy basis.
-
-Official overview: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
-
-### 3. Instagram
-Purpose: connect eligible Instagram Professional accounts for supported customer messaging and account workflows.
-
-Required later:
-- Eligible Professional account and required Meta/Page linkage for the selected API path.
-- Meta app, permissions, app review and business verification where required.
-- Webhook subscriptions, token lifecycle, least-privilege access and message-window enforcement.
-- Do not promise personal-account inbox access or unrestricted publishing.
-
-Official Meta reference: https://developers.facebook.com/docs/graph-api/reference/page/conversations
-
-### 4. Facebook Pages
-Purpose: connect a Page for authorized Page data and customer conversations.
-
-Required later:
-- Page admin/task access and Page access token.
-- Request only permissions required by the selected feature.
-- App review and business verification where applicable.
-- Webhook verification, token revocation and disconnect support.
-
-Official Meta reference: https://developers.facebook.com/docs/graph-api/reference/page/conversations
-
-### 5. TikTok
-Purpose: give merchants a compliant way to share their own original content and, if approved, publish directly.
-
-Implementation stages:
-1. Start with a safe manual handoff: export/download a finished campaign asset and open TikTok for the user to post it themselves.
-2. Add TikTok Login Kit / Content Posting API only after registering an app, configuring redirect URLs, requesting approved scopes, and completing review.
-3. Direct Post requires the `video.publish` scope and user authorization. TikTok states unaudited clients are restricted to private-viewing posts; an audit is required to remove that restriction. API quotas and creator caps also apply.
-4. Respect TikTok's UX, consent, originality and content-sharing guidelines. Do not add OmniBiz watermarks to content sent through the Content Posting API.
+## 2. WhatsApp Business Platform — planned Cloud API
+- Use Meta's WhatsApp Business Platform Cloud API, not the regular WhatsApp app.
+- For merchant onboarding, evaluate Meta Embedded Signup. Meta's current partner onboarding material calls for App Review and Advanced Access to `business_management` and `whatsapp_business_management`; messaging use also needs `whatsapp_business_messaging`.
+- Required assets and steps include a Meta developer app, business portfolio, WhatsApp Business Account (WABA), registered phone number, webhook subscriptions, customer opt-in, approved templates where required, token lifecycle management and policy-compliant messaging windows.
+- Store tokens only as server-side encrypted ciphertext; never in public metadata, browser storage, URLs or logs.
+- Do not enable outbound messaging until opt-in, templates, pricing and policy controls are implemented and tested.
 
 Official references:
-- Get started: https://developers.tiktok.com/docs/en/content-posting-api-get-started
-- Direct Post: https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post
-- Content sharing guidelines: https://developers.tiktok.com/docs/en/content-sharing-guidelines
-- App review: https://developers.tiktok.com/docs/en/app-review-guidelines
+- https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
+- https://developers.facebook.com/docs/whatsapp/solution-providers/app-review/sample-submission/
+- https://www.postman.com/meta/whatsapp-business-platform/documentation/du6gzjv/embedded-signup
 
-## Shared security architecture before any live OAuth integration
+## 3. Instagram — planned professional-account API
+Choose the correct API path for the feature:
+- Instagram API with Instagram Login supports eligible Instagram Professional accounts without requiring a linked Facebook Page. Permissions include `instagram_business_basic`, `instagram_business_content_publishing`, `instagram_business_manage_comments`, and `instagram_business_manage_messages`.
+- Instagram messaging through the Facebook Login/Page path uses Page-linked professional accounts and permissions such as `instagram_manage_messages`, `instagram_basic`, and `pages_manage_metadata`; conversation access has additional requirements.
+- Do not promise personal-account inbox access or unrestricted publishing. Request only permissions needed for the first feature and complete App Review/business verification where required.
+- Implement webhook subscriptions, signature verification, replay protection, token refresh/revocation and disconnect before enabling inbox features.
 
-- Keep provider client secrets and access/refresh tokens server-side only. Never place them in HTML, JavaScript bundles, URLs, logs, or chat.
-- Use short-lived, one-time OAuth state values bound to the signed-in user and business; validate redirect URI and callback state.
-- Encrypt tokens at rest using a server-side secret; scope every integration row to a business and enforce RLS plus server-side membership/role checks.
-- Record provider, business, connected account identifiers, granted scopes, token expiry, status, and timestamps; never store unnecessary profile or message content.
-- Implement token refresh/revocation, disconnect, deletion, webhook signature verification, replay protection, rate limiting and audit logs.
-- Treat webhook payloads as untrusted input; validate provider signatures and deduplicate event IDs.
-- Add explicit owner/admin authorization and cross-business isolation tests before launch.
-- Keep optional providers disabled until credentials, app review, end-to-end tests and cost review are complete.
+Official references:
+- https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/
+- https://developers.facebook.com/documentation/business-messaging/instagram-messaging/
+- https://developers.facebook.com/docs/graph-api/reference/page/conversations/
+
+## 4. Facebook Pages — planned
+- Connect only Pages for which the authorizing person has the required Page task/role.
+- Request only permissions needed for the selected feature; Page conversations require Page access tokens and specific messaging/metadata permissions.
+- Subscribe only to needed webhook fields. Meta webhook endpoints must answer verification requests and validate `X-Hub-Signature-256` on event POSTs.
+- App Review and relevant permissions are required before using other businesses' data in Live mode.
+
+Official references:
+- https://developers.facebook.com/docs/graph-api/reference/page/conversations/
+- https://developers.facebook.com/docs/graph-api/webhooks/getting-started/
+- https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-pages/
+
+## 5. TikTok — manual share now, API only after approval
+Current repository workflow:
+- Campaign cards can copy the saved caption and open TikTok's upload page.
+- The merchant chooses media, reviews it and publishes inside TikTok.
+- This does not upload media, access a TikTok account, or publish automatically.
+
+Future Content Posting API requirements:
+- Register a TikTok developer app, add Content Posting API, configure redirect URLs, obtain required scopes and user authorization.
+- Direct Post requires `video.publish` and user authorization. The app must query creator information, show TikTok's available privacy options, preview content and obtain explicit consent before upload.
+- TikTok's current guidelines say unaudited clients are restricted to private viewing; an audit is required before public posting is enabled. Unaudited clients are also limited to five users posting in a 24-hour window, and creator/post caps apply.
+- Content must not carry unwanted promotional watermarks/logos; support user control and post-status tracking.
+- Until review/audit and end-to-end tests pass, keep manual share as the supported workflow.
+
+Official references:
+- https://developers.tiktok.com/docs/en/content-posting-api-get-started
+- https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post
+- https://developers.tiktok.com/docs/en/content-sharing-guidelines
+- https://developers.tiktok.com/docs/en/getting-started-faq/
+
+## Shared security architecture — required before live OAuth
+1. Authenticated owner/admin starts a connection for a specific business; server independently verifies membership and role.
+2. Generate a cryptographically random, one-time OAuth state, bind it to user + business + provider + exact redirect URI, store only its hash, and expire it quickly. Consume it atomically on callback to prevent replay/CSRF.
+3. Keep provider client IDs/secrets in Supabase Edge Function Secrets. Never put secrets or provider tokens in HTML, browser JS, localStorage, URLs, logs or `business_integrations.metadata`.
+4. Encrypt per-business access/refresh tokens at rest using authenticated encryption (AES-GCM) with a dedicated key stored only in Edge Function Secrets. Store ciphertext, IV, key version and expiry in a server-only table. Do not use the browser-facing integration metadata table for credentials.
+5. Validate provider token responses, granted scopes, account identifiers and expiry before marking the integration connected. Never let the browser set connected status or scopes.
+6. Implement refresh, revocation, disconnect and deletion; remove credentials and invalidate the connection record.
+7. Verify webhook signatures against the raw request body, validate timestamps where supported, deduplicate event IDs, rate-limit, and retain minimal audit metadata.
+8. Test two users/two businesses and owner/admin/staff/viewer allow/deny cases before enabling any provider.
 
 ## Delivery order
+1. Finish regular WhatsApp device QA and add order-level handoff.
+2. Keep TikTok manual share available and test it on mobile.
+3. Complete server-only credential storage and OAuth state handling.
+4. Meta: WhatsApp Embedded Signup/Cloud API, then Instagram and Facebook Pages using the correct account-specific API paths.
+5. TikTok OAuth/Content Posting API only after app review and audit.
+6. Shopify, Google Drive and Stripe remain separate provider-specific integrations.
 
-1. Regular WhatsApp click-to-chat handoff (no credentials; user reviews and sends).
-2. TikTok manual share handoff (no API credentials): marketing campaign cards can copy the saved caption and open TikTok's upload page; the merchant must select media, review the post and publish inside TikTok. This does not upload media or publish automatically.
-3. Shared integration database model and secure OAuth/webhook foundation.
-4. Meta WhatsApp Business Cloud API.
-5. Instagram and Facebook Pages.
-6. TikTok API publishing after app approval and audit.
-7. Shopify, Google Drive and any additional payment provider.
-
-## Cost and launch notes
-
-The plan prioritizes user-initiated handoffs that can be built without paid messaging/API usage. Business messaging, hosting, storage, verification, and provider usage may incur costs. Do not enable paid or automated actions by default. All connections remain marked Planned until a real provider authorization and end-to-end test succeeds.
+## Cost and release notes
+Manual handoffs can be used without paid API usage. Business messaging, provider verification, hosting, storage and usage may incur costs. Keep optional providers disabled until credentials, review, end-to-end tests and cost review are complete. Provider cards remain Planned until real authorization and a successful test have completed.
