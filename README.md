@@ -34,7 +34,7 @@ Only the Project URL and publishable/anon key may be used in browser code. Never
 
 ## Security hardening
 
-After applying `supabase/schema.sql`, also run `supabase/security-hardening.sql` in the Supabase SQL Editor. It disables direct browser-side membership changes until an audited team invitation and role-management workflow is available.
+The connected Supabase project has the initial schema, `security-hardening.sql`, `stock-management.sql` and `inventory-fulfilment.sql` applied. Trigger-only function execute privileges have also been revoked. Future schema changes must be applied as reviewed migrations.
 
 ## Important limitations
 
