@@ -38,6 +38,7 @@
     $("business-label").hidden = $("business-name").hidden = !signup;
     $("full-name").required = $("business-name").required = signup;
     $("email").hidden = $("email").previousElementSibling.hidden = recovery;
+    $("email").required = !recovery;
     $("password").hidden = $("password").previousElementSibling.hidden = false;
     $("submit-button").textContent = recovery ? "Update password" : signup ? "Create account" : "Sign in";
     $("show-login").hidden = $("show-signup").hidden = recovery;
@@ -111,9 +112,9 @@
         const { error } = await client.auth.updateUser({ password });
         if (error) throw error;
         localStorage.removeItem("omnibiz-pending-next");
-        setMessage("Your password has been updated. You can now sign in with your new password.");
         await client.auth.signOut();
         setMode("login");
+        setMessage("Your password has been updated. You can now sign in with your new password.");
         return;
       }
       if (mode === "signup") {
