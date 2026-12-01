@@ -47,7 +47,7 @@ A GitHub Actions workflow at `.github/workflows/deploy.yml` deploys the static s
 - This is an early development build, not production-ready. Complete end-to-end testing and a deeper security review before storing real customer data.
 - Local demo records are not automatically migrated into the cloud.
 - Paystack checkout functions are deployed, but live payment collection is not enabled until the business owner adds Paystack test secrets in Supabase Function Secrets and completes end-to-end tests. Never use live keys before testing and merchant verification.
-- The customer storefront currently displays published products only; cart, customer order submission and online checkout are still being built.
+- The public storefront now supports a cart, customer details, server-side order creation and Paystack checkout redirects. Checkout requires Paystack test secrets and end-to-end verification before use.
 - WhatsApp, Instagram, Facebook, Shopify, Google Drive and Stripe integrations are not connected yet.
 - Multi-business switching, team invitations, audit logging, backups, rate limits and production monitoring need further work.
 - Never enter card numbers, PINs, passwords, OTPs or banking login details into OmniBiz.
