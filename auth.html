@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>Sign in · OmniBiz</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .auth-wrap{max-width:460px;margin:48px auto;padding:24px}
+    .auth-card{background:#fff;border:1px solid #e5eaf0;border-radius:18px;padding:28px;box-shadow:0 12px 36px #102a4310}
+    .auth-card h1{margin:0 0 8px}.auth-card p{color:#627386}
+    .auth-card label{display:block;font-weight:600;margin:16px 0 6px}
+    .auth-card input{width:100%;padding:13px;border:1px solid #ccd6e0;border-radius:9px;font:inherit;box-sizing:border-box}
+    .auth-card button{width:100%;padding:13px;margin-top:16px;border:0;border-radius:9px;background:#1264a3;color:#fff;font-weight:700;font:inherit}
+    .auth-switch{display:flex;gap:8px;margin:18px 0}.auth-switch button{margin:0;background:#edf3f8;color:#234}
+    .auth-switch button[aria-pressed="true"]{background:#1264a3;color:white}
+    #auth-message{padding:12px;border-radius:8px;background:#f1f5f9;min-height:20px}
+    .small-note{font-size:.88rem}
+  </style>
+</head>
+<body>
+<header class="site-header"><div class="container"><a class="logo" href="index.html">OmniBiz</a><nav><a href="index.html">Home</a><a href="dashboard.html">Dashboard</a></nav></div></header>
+<main class="auth-wrap">
+  <section class="auth-card">
+    <h1 id="form-title">Welcome back</h1>
+    <p id="form-description">Sign in to manage your business from one place.</p>
+    <div class="auth-switch" aria-label="Account action">
+      <button type="button" id="show-login" aria-pressed="true">Sign in</button>
+      <button type="button" id="show-signup" aria-pressed="false">Create account</button>
+    </div>
+    <form id="auth-form">
+      <label for="full-name" id="name-label" hidden>Full name</label>
+      <input id="full-name" name="fullName" autocomplete="name" placeholder="Your full name" hidden>
+      <label for="business-name" id="business-label" hidden>Business name</label>
+      <input id="business-name" name="businessName" autocomplete="organization" placeholder="Your business name" hidden>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
+      <button type="submit" id="submit-button">Sign in</button>
+    </form>
+    <p id="auth-message" role="status" aria-live="polite">Cloud sign-in needs your Supabase project configuration.</p>
+    <p class="small-note">Use a password you do not use elsewhere. OmniBiz will never ask for your bank PIN, card PIN or OTP.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
