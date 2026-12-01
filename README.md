@@ -68,3 +68,7 @@ Development uses free tools and free tiers where possible. Production may still 
 ## Status
 
 Early development preview.
+
+
+## Expense tracking
+The Expenses workspace records dated business spending by category, payment method, reference and notes. Cloud records are isolated by business using row-level security: owners/admins can edit or delete, while owner/admin/staff can create and all workspace members can read. Local preview mode stores demo expenses in this browser. CSV export and date/category/search filters are included. Apply `supabase/expenses.sql` to provision the table and policies.
