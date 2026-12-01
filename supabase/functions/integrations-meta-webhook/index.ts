@@ -1,27 +1,32 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 function equal(a:Uint8Array,b:Uint8Array){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
+function admin(){const l=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(l)return{v:l,legacy:true};const x=Deno.env.get("SUPABASE_SECRET_KEYS");if(x){try{return{v:JSON.parse(x).default,legacy:false}}catch{}}throw new Error("server_key_missing")}
+function headers(){const k=admin();return{apikey:k.v,...(k.legacy?{Authorization:`Bearer ${k.v}`}:{}),"Content-Type":"application/json"}}
+async function rest(path:string,init:RequestInit={}){return fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/${path}`,{...init,headers:{...headers(),...(init.headers??{})}})}
 Deno.serve(async req=>{
  const url=new URL(req.url);
- if(req.method==="GET"){
-  const mode=url.searchParams.get("hub.mode"),token=url.searchParams.get("hub.verify_token"),challenge=url.searchParams.get("hub.challenge");
-  const expected=Deno.env.get("META_WEBHOOK_VERIFY_TOKEN");
-  if(mode==="subscribe"&&expected&&token===expected&&challenge)return new Response(challenge,{status:200,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});
-  return new Response("Forbidden",{status:403});
- }
+ if(req.method==="GET"){const mode=url.searchParams.get("hub.mode"),token=url.searchParams.get("hub.verify_token"),challenge=url.searchParams.get("hub.challenge");const expected=Deno.env.get("META_WEBHOOK_VERIFY_TOKEN");if(mode==="subscribe"&&expected&&token===expected&&challenge)return new Response(challenge,{status:200,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});return new Response("Forbidden",{status:403})}
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
  const secret=Deno.env.get("META_APP_SECRET");if(!secret)return json({error:"webhook_secret_not_configured"},503);
- const signature=req.headers.get("x-hub-signature-256")??"";
- if(!signature.startsWith("sha256="))return json({error:"invalid_signature"},401);
- const raw=await req.arrayBuffer();
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
- const expected=new Uint8Array(await crypto.subtle.sign("HMAC",key,raw));
- const hex=[...expected].map(x=>x.toString(16).padStart(2,"0")).join("");
- const supplied=signature.slice(7).toLowerCase();
+ const signature=req.headers.get("x-hub-signature-256")??"";if(!signature.startsWith("sha256="))return json({error:"invalid_signature"},401);
+ const raw=await req.arrayBuffer(),key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ const expected=new Uint8Array(await crypto.subtle.sign("HMAC",key,raw)),hex=[...expected].map(x=>x.toString(16).padStart(2,"0")).join(""),provided=signature.slice(7).toLowerCase();
  const bytes=(s:string)=>new Uint8Array(s.match(/.{2}/g)?.map(x=>parseInt(x,16))??[]);
- if(!/^[a-f0-9]{64}$/i.test(supplied)||!equal(bytes(hex),bytes(supplied)))return json({error:"invalid_signature"},401);
- // Acknowledge verified notifications. Provider-specific event routing is intentionally separate
- // until WABA/Page/Instagram assets are selected and linked to a business integration.
- try{JSON.parse(new TextDecoder().decode(raw))}catch{return json({error:"invalid_payload"},400)}
+ if(!/^[a-f0-9]{64}$/i.test(provided)||!equal(bytes(hex),bytes(provided)))return json({error:"invalid_signature"},401);
+ let payload:any;try{payload=JSON.parse(new TextDecoder().decode(raw))}catch{return json({error:"invalid_payload"},400)}
+ // Persist only message event identifiers and routing metadata. Never retain message text, sender phone numbers, media URLs or raw payloads.
+ if(payload.object==="whatsapp_business_account"){
+  for(const entry of payload.entry??[])for(const change of entry.changes??[]){
+   const value=change.value??{},phoneId=value.metadata?.phone_number_id;
+   if(!phoneId)continue;
+   const lookup=await rest(`business_integrations?select=id,business_id&provider=eq.whatsapp_business&provider_account_id=eq.${encodeURIComponent(String(phoneId))}&status=eq.connected&limit=1`);
+   if(!lookup.ok)continue;const matches=await lookup.json();if(!matches[0])continue;
+   for(const message of (value.messages??[]).slice(0,50)){
+    if(!message.id)continue;
+    await rest("integration_events",{method:"POST",headers:{Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({business_id:matches[0].business_id,integration_id:matches[0].id,provider:"whatsapp_business",event_type:"whatsapp.message.received",outcome:"accepted",provider_event_id:String(message.id),occurred_at:new Date().toISOString()})});
+   }
+  }
+ }
  return new Response("EVENT_RECEIVED",{status:200,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});
 });
