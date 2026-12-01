@@ -82,7 +82,7 @@ Official references:
 ## Delivery order
 
 1. Regular WhatsApp click-to-chat handoff (no credentials; user reviews and sends).
-2. TikTok manual share/export handoff (no API credentials).
+2. TikTok manual share handoff (no API credentials): marketing campaign cards can copy the saved caption and open TikTok's upload page; the merchant must select media, review the post and publish inside TikTok. This does not upload media or publish automatically.
 3. Shared integration database model and secure OAuth/webhook foundation.
 4. Meta WhatsApp Business Cloud API.
 5. Instagram and Facebook Pages.
