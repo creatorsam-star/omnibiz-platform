@@ -1,6 +1,6 @@
 # Social integrations implementation plan
 
-Status: planning and documentation only. No provider account is connected and no OAuth credentials or webhooks are configured.
+Status: the regular WhatsApp customer click-to-chat action is implemented in code; browser/device QA is pending. No provider account is connected and no OAuth credentials or webhooks are configured.
 
 ## Product tracks
 
@@ -8,7 +8,8 @@ Status: planning and documentation only. No provider account is connected and no
 Purpose: let a merchant contact a customer using the WhatsApp app already installed on their phone.
 
 Initial implementation:
-- Add a WhatsApp contact/action to customer and order views using a validated international phone number and a `https://wa.me/<number>` link.
+- Customer profile click-to-chat action has been added in `customers.html` / `customers.js`. It normalizes Nigerian 11-digit numbers to the 234 country code and accepts international numbers, then opens a `https://wa.me/<number>` link. Browser/device QA is still pending.
+- Next: add the same user-initiated handoff to order details after confirming the order/customer data model.
 - Offer a short, editable prefilled message containing only the relevant order reference or customer-service prompt.
 - Let the user review and send inside WhatsApp. Never send in the background.
 - Do not request WhatsApp credentials, read private chats, sync the inbox, or claim delivery/read receipts.
