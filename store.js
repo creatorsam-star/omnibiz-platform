@@ -83,6 +83,7 @@
       card.className = "store-card";
       const cat = document.createElement("span");
       cat.className = "store-category"; cat.textContent = product.category;
+      if (product.image_url) { const photo = document.createElement("img"); photo.className = "store-product-image"; photo.src = product.image_url; photo.alt = product.name; photo.loading = "lazy"; card.append(photo); }
       const title = document.createElement("h2"); title.textContent = product.name;
       const desc = document.createElement("p");
       desc.textContent = product.description || "Quality product from " + store.name + ".";
