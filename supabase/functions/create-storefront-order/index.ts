@@ -116,12 +116,22 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Could not prepare payment for this order." }, 500);
   }
 
+  const requestOrigin = req.headers.get("origin") || "";
+  let callbackUrl: string | undefined;
+  try {
+    const parsedOrigin = new URL(requestOrigin);
+    if (parsedOrigin.protocol === "https:" && parsedOrigin.hostname === "creatorsam-star.github.io") {
+      callbackUrl = parsedOrigin.origin + "/omnibiz-platform/track-order.html?reference=" + encodeURIComponent(reference);
+    }
+  } catch { /* A callback URL is optional when running on an unrecognised preview host. */ }
+
   const payResponse = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
     headers: { Authorization: "Bearer " + paystackKey, "Content-Type": "application/json" },
     body: JSON.stringify({
       email, amount: amountKobo, currency: "NGN", reference,
       channels: ["card", "bank_transfer"],
+      ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       metadata: { omnibiz_order_id: order.id, omnibiz_business_id: business.id, source: "omnibiz_storefront" }
     })
   });
