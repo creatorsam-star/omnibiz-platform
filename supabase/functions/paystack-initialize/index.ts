@@ -23,7 +23,12 @@ Deno.serve(async (req: Request) => {
 
   const { data: order, error: orderError } = await userClient.from("orders").select("id,business_id,total,reference,status").eq("id", body.order_id).maybeSingle();
   if (orderError || !order) return reply({ error: "Order not found or access denied" }, 404);
+  if (!["pending", "processing"].includes(String(order.status).toLowerCase())) return reply({ error: "Only pending or processing orders can receive a payment link" }, 409);
   if (!Number.isFinite(Number(order.total)) || Number(order.total) <= 0) return reply({ error: "Order total must be greater than zero" }, 400);
+  const { data: verifiedPayment, error: verifiedPaymentError } = await userClient.from("payment_records")
+    .select("id").eq("order_id", order.id).eq("business_id", order.business_id).eq("status", "verified").limit(1).maybeSingle();
+  if (verifiedPaymentError) return reply({ error: "Could not confirm the order payment status" }, 500);
+  if (verifiedPayment) return reply({ error: "This order already has a verified payment" }, 409);
   const { data: membership, error: memberError } = await userClient.from("business_members").select("role").eq("business_id", order.business_id).eq("user_id", userData.user.id).maybeSingle();
   if (memberError || !membership || !["owner", "admin", "staff"].includes(membership.role)) return reply({ error: "You are not allowed to collect payment for this order" }, 403);
 
