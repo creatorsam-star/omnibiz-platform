@@ -28,18 +28,18 @@ Deno.serve(async req=>{
   if(!/^[0-9a-f-]{36}$/i.test(businessId)||!["tiktok","instagram","facebook_pages","whatsapp_business"].includes(provider))return json({error:"invalid_input"},400);
   const mr=await rest(`business_members?select=role&business_id=eq.${businessId}&user_id=eq.${user.id}&limit=1`);const members=await mr.json();if(!mr.ok||!members.length||!["owner","admin"].includes(members[0].role))return json({error:"owner_admin_required"},403);
   const cr=await rest(`integration_credentials?select=*&business_id=eq.${businessId}&provider=eq.${provider}&limit=1`);const rows=await cr.json();if(!cr.ok||!rows[0])return json({error:"credentials_not_found"},404);const row=rows[0];
-  const old=await crypt(row.encrypted_access_token,"decrypt",row.access_token_iv);let access=old,refresh=row.encrypted_refresh_token?await crypt(row.encrypted_refresh_token,"decrypt",row.refresh_token_iv):null,expires= null;
+  const old: string = await crypt(row.encrypted_access_token,"decrypt",row.access_token_iv) as string; let access: string = old; let refreshToken: string | null = row.encrypted_refresh_token ? await crypt(row.encrypted_refresh_token,"decrypt",row.refresh_token_iv) as string : null; let expires: string | null = null;
   if(provider==="tiktok"){
-    if(!refresh)return json({error:"refresh_token_unavailable_reconnect_required"},409);
+    if(!refreshToken)return json({error:"refresh_token_unavailable_reconnect_required"},409);
     const ck=Deno.env.get("TIKTOK_CLIENT_KEY"),cs=Deno.env.get("TIKTOK_CLIENT_SECRET");if(!ck||!cs)return json({error:"tiktok_secrets_missing"},503);
-    const r=await fetch("https://open.tiktokapis.com/v2/oauth/token/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_key:ck,client_secret:cs,grant_type:"refresh_token",refresh_token:refresh})});const d=await r.json();if(!r.ok||d.error) return json({error:"provider_refresh_failed"},502);
-    access=d.access_token;refresh=d.refresh_token??refresh;expires=d.expires_in?new Date(Date.now()+Number(d.expires_in)*1000).toISOString():null;
+    const r=await fetch("https://open.tiktokapis.com/v2/oauth/token/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({client_key:ck,client_secret:cs,grant_type:"refresh_token",refresh_token:refreshToken})});const d=await r.json();if(!r.ok||d.error) return json({error:"provider_refresh_failed"},502);
+    access=d.access_token;refreshToken=d.refresh_token??refreshToken;expires=d.expires_in?new Date(Date.now()+Number(d.expires_in)*1000).toISOString():null;
   }else if(provider==="instagram"){
     const r=await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(old)}`);const d=await r.json();if(!r.ok||d.error)return json({error:"provider_refresh_failed"},502);access=d.access_token;expires=d.expires_in?new Date(Date.now()+Number(d.expires_in)*1000).toISOString():null;
   }else{
     return json({error:"meta_token_refresh_not_supported_reconnect_required"},409);
   }
-  const encA=await crypt(access,"encrypt");const encR=refresh?await crypt(refresh,"encrypt"):null;
+  const encA=await crypt(access,"encrypt");const encR=refreshToken?await crypt(refreshToken,"encrypt"):null;
   const up=await rest(`integration_credentials?business_id=eq.${businessId}&provider=eq.${provider}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({encrypted_access_token:encA.ciphertext,access_token_iv:encA.iv,encrypted_refresh_token:encR?.ciphertext??null,refresh_token_iv:encR?.iv??null,token_expires_at:expires,updated_at:new Date().toISOString()})});
   if(!up.ok)return json({error:"credential_update_failed"},500);
   return json({ok:true,provider,token_expires_at:expires,refreshed:true});
