@@ -38,3 +38,6 @@ To activate email delivery, create a Resend account and verify a sending domain/
 - `RESEND_FROM_EMAIL` (a sender address on the verified domain)
 
 Do not paste these secrets into GitHub or ChatGPT. Without these secrets, notification preferences still save, but email sends return a configuration message. Resend usage and domain verification may have costs/limits; check the provider's current plan before enabling.
+
+
+The `support-inbox.sql` migration creates the internal support ticket inbox. Workspace viewers can read tickets and replies; owners, admins and staff can create tickets, update status/priority and add replies. Customer-facing portal access is not included yet.
