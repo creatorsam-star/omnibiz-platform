@@ -21,6 +21,6 @@ This folder contains the first database migration for OmniBiz.
 
 ## Current status
 
-This is the backend schema foundation only. The existing static pages still use browser localStorage and do not yet connect to this database. A Supabase project URL and publishable/anon key are required to connect the frontend. The publishable key is intended for client use with RLS enabled; the service_role key is not.
+The OmniBiz frontend connects to this Supabase project through the publishable key and RLS. Additional SQL modules in this folder provide stock management, inventory fulfilment, storefront settings, performance indexes, storefront stock reservations and delivery tracking. Apply the relevant SQL modules to a new project in dependency order; this repository’s connected project already has them applied.
 
-Before production, add automated RLS tests, stricter role-management workflows, audit logs, backup/restore procedures, rate limits and payment-provider webhook verification.
+The storefront reservation module enables pg_cron and schedules `expire_storefront_stock_reservations()` every five minutes. Reservations expire after 30 minutes; cancellation returns reserved stock. Before production, add automated RLS tests, audit logs, backup/restore procedures, durable rate limits and full payment-provider end-to-end verification.
