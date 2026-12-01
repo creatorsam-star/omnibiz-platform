@@ -44,8 +44,9 @@
     }
     localStorage.removeItem("omnibiz-pending-business-name");
     const params = new URLSearchParams(window.location.search);
-    const next = params.get("next") || "";
+    const next = params.get("next") || localStorage.getItem("omnibiz-pending-next") || "";
     const match = next.match(/^join-team\.html\?token=([a-f0-9]{64})$/);
+    localStorage.removeItem("omnibiz-pending-next");
     window.location.href = match ? "join-team.html?token=" + match[1] : "dashboard.html";
     return true;
   }
