@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101828">
+<title>Payments — OmniBiz</title><link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-page">
+<header class="topbar"><a class="brand" href="index.html">OmniBiz</a><nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="customers.html">Customers</a><a href="payments.html">Payments</a></nav><a class="button button-small" href="dashboard.html">Dashboard</a></header>
+<main class="product-wrap">
+<div class="product-heading"><div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Payments</h1><p>Keep a record of payments received by your business.</p></div><span class="status">● Record-keeping demo</span></div>
+<div class="payment-notice"><strong>Important:</strong> This page does not collect money or connect to a bank. It only records payments you have already received outside OmniBiz. Live card and bank-transfer checkout will require a verified payment provider account and secure server-side setup.</div>
+<section class="product-panel"><h2>Record a payment</h2>
+<form id="paymentForm" class="payment-form">
+<label>Customer / payer<input name="payer" required maxlength="80" placeholder="Payer name"></label>
+<label>Amount (₦)<input name="amount" type="number" min="0.01" step="0.01" required placeholder="e.g. 25000"></label>
+<label>Payment method<select name="method"><option>Bank transfer</option><option>Card</option><option>Cash</option><option>Other</option></select></label>
+<label>Reference / note<input name="reference" maxlength="100" placeholder="Transfer reference (optional)"></label>
+<label>Date received<input name="date" type="date" required></label>
+<button class="button" type="submit">Save payment record</button>
+</form></section>
+<section class="product-panel"><div class="product-list-head"><div><h2>Payment records</h2><p id="paymentCount">0 records</p></div><strong id="paymentTotal">₦0.00</strong></div>
+<div class="table-scroll"><table><thead><tr><th>Date</th><th>Payer</th><th>Method</th><th>Reference</th><th>Amount</th><th>Action</th></tr></thead><tbody id="paymentRows"><tr><td colspan="6" class="empty-state">No payment records yet.</td></tr></tbody></table></div>
+<p class="storage-note">Saved only in this browser on this device. Do not enter card numbers, PINs, passwords, OTPs or banking login details here.</p>
+</section>
+<section class="product-panel"><h2>Live payments — planned integration</h2><p>OmniBiz is being prepared for card payments and bank transfers through a licensed payment gateway. Provider availability, fees, settlement times and supported banks will be verified before activation. Secret API keys must never be placed in browser code or committed to GitHub.</p></section>
+</main><script src="payments.js"></script></body></html>
