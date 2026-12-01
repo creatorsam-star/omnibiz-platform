@@ -41,12 +41,23 @@ Deno.serve(async (req: Request) => {
   if (!payment) return reply({ received: true, ignored: true });
   const syncOrderAfterPayment = async () => {
     if (!payment.order_id) return null;
-    const { error: orderSyncError } = await admin.from("orders")
-      .update({ status: "processing" })
-      .eq("id", payment.order_id)
-      .eq("business_id", payment.business_id)
-      .eq("status", "pending");
-    return orderSyncError || null;
+    const { data: order, error: readOrderError } = await admin.from("orders")
+      .select("status,notes").eq("id", payment.order_id).eq("business_id", payment.business_id).maybeSingle();
+    if (readOrderError || !order) return readOrderError || new Error("Related order not found");
+    if (order.status === "pending") {
+      const { error: orderSyncError } = await admin.from("orders")
+        .update({ status: "processing" })
+        .eq("id", payment.order_id).eq("business_id", payment.business_id).eq("status", "pending");
+      return orderSyncError || null;
+    }
+    if (order.status === "cancelled" && !String(order.notes || "").includes("Payment received after stock reservation expired")) {
+      const warning = "Payment received after stock reservation expired. Contact customer to arrange fulfilment or refund.";
+      const { error: noteError } = await admin.from("orders")
+        .update({ notes: [order.notes, warning].filter(Boolean).join("\\n") })
+        .eq("id", payment.order_id).eq("business_id", payment.business_id);
+      return noteError || null;
+    }
+    return null;
   };
   if (payment.status === "verified") {
     const syncError = await syncOrderAfterPayment();
@@ -62,7 +73,7 @@ Deno.serve(async (req: Request) => {
     await admin.from("payment_records").update({ status: "failed" }).eq("id", payment.id).neq("status", "verified");
     return reply({ error: "Transaction verification did not match the expected order amount" }, 400);
   }
-  const { error: updateError } = await admin.from("payment_records").update({ status: "verified", method: data.channel || "paystack", paid_at: data.paid_at || new Date().toISOString() }).eq("id", payment.id).neq("status", "verified");
+  const { error: updateError } = await admin.from("payment_records").update({ status: "verified", method: data.channel === "card" ? "card" : data.channel === "bank_transfer" ? "bank_transfer" : "other", paid_at: data.paid_at || new Date().toISOString() }).eq("id", payment.id).neq("status", "verified");
   if (updateError) return reply({ error: "Payment verified but record update failed; retry webhook" }, 500);
   const syncError = await syncOrderAfterPayment();
   if (syncError) return reply({ error: "Payment verified but order status could not be synchronized; retry webhook" }, 500);
