@@ -17,9 +17,13 @@ create index if not exists supplier_payments_supplier_idx on public.supplier_pay
 alter table public.supplier_payments enable row level security;
 revoke all on public.supplier_payments from anon,authenticated;
 grant select,insert,update,delete on public.supplier_payments to authenticated;
+drop policy if exists "Workspace members read supplier payments" on public.supplier_payments;
 create policy "Workspace members read supplier payments" on public.supplier_payments for select to authenticated using (has_business_role(business_id,array['owner','admin','staff','viewer']));
+drop policy if exists "Operators create supplier payments" on public.supplier_payments;
 create policy "Operators create supplier payments" on public.supplier_payments for insert to authenticated with check (has_business_role(business_id,array['owner','admin','staff']) and created_by=(select auth.uid()));
+drop policy if exists "Admins update supplier payments" on public.supplier_payments;
 create policy "Admins update supplier payments" on public.supplier_payments for update to authenticated using (has_business_role(business_id,array['owner','admin'])) with check (has_business_role(business_id,array['owner','admin']));
+drop policy if exists "Admins delete supplier payments" on public.supplier_payments;
 create policy "Admins delete supplier payments" on public.supplier_payments for delete to authenticated using (has_business_role(business_id,array['owner','admin']));
 create or replace function public.validate_supplier_payment_links()
 returns trigger language plpgsql security invoker set search_path=public as $$
@@ -34,4 +38,5 @@ begin
  end if;
  return new;
 end $$;
+drop trigger if exists validate_supplier_payment_links on public.supplier_payments;
 create trigger validate_supplier_payment_links before insert or update on public.supplier_payments for each row execute function public.validate_supplier_payment_links();
