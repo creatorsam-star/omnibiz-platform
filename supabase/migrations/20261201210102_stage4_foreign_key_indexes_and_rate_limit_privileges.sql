@@ -1,0 +1,35 @@
+-- Stage 4: cover remaining foreign-key lookups with indexes.
+-- Each index begins with the FK column(s), supporting joins and parent deletes/updates.
+create index if not exists ai_credit_ledger_created_by_idx on public.ai_credit_ledger (created_by);
+create index if not exists customer_loyalty_accounts_business_id_idx on public.customer_loyalty_accounts (business_id);
+create index if not exists customer_loyalty_ledger_business_id_idx on public.customer_loyalty_ledger (business_id);
+create index if not exists expenses_created_by_idx on public.expenses (created_by);
+create index if not exists inventory_movements_created_by_idx on public.inventory_movements (created_by);
+create index if not exists inventory_movements_product_id_idx on public.inventory_movements (product_id);
+create index if not exists marketing_campaigns_created_by_idx on public.marketing_campaigns (created_by);
+create index if not exists order_activity_business_id_idx on public.order_activity (business_id);
+create index if not exists order_activity_created_by_idx on public.order_activity (created_by);
+create index if not exists order_fulfilments_business_id_idx on public.order_fulfilments (business_id);
+create index if not exists order_fulfilments_fulfilled_by_idx on public.order_fulfilments (fulfilled_by);
+create index if not exists order_fulfilments_order_id_idx on public.order_fulfilments (order_id);
+create index if not exists order_notes_business_id_idx on public.order_notes (business_id);
+create index if not exists order_notes_created_by_idx on public.order_notes (created_by);
+create index if not exists product_reviews_customer_id_idx on public.product_reviews (customer_id);
+create index if not exists product_reviews_order_id_idx on public.product_reviews (order_id);
+create index if not exists purchase_order_items_product_id_idx on public.purchase_order_items (product_id);
+create index if not exists purchase_orders_created_by_idx on public.purchase_orders (created_by);
+create index if not exists purchase_orders_supplier_id_idx on public.purchase_orders (supplier_id);
+create index if not exists stock_reservations_business_id_idx on public.stock_reservations (business_id);
+create index if not exists stock_reservations_product_id_idx on public.stock_reservations (product_id);
+create index if not exists storefront_discounts_created_by_idx on public.storefront_discounts (created_by);
+create index if not exists subscription_invoices_plan_code_idx on public.subscription_invoices (plan_code);
+create index if not exists subscription_invoices_subscription_id_idx on public.subscription_invoices (subscription_id);
+create index if not exists supplier_payments_created_by_idx on public.supplier_payments (created_by);
+create index if not exists supplier_payments_purchase_order_id_idx on public.supplier_payments (purchase_order_id);
+create index if not exists supplier_payments_supplier_id_idx on public.supplier_payments (supplier_id);
+create index if not exists support_ticket_messages_business_id_idx on public.support_ticket_messages (business_id);
+create index if not exists support_ticket_messages_sender_id_idx on public.support_ticket_messages (sender_id);
+create index if not exists support_tickets_assigned_to_idx on public.support_tickets (assigned_to);
+create index if not exists support_tickets_created_by_idx on public.support_tickets (created_by);
+create index if not exists team_invitations_invited_by_idx on public.team_invitations (invited_by);
+revoke all on table public.edge_rate_limits from anon, authenticated;
