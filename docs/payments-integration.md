@@ -24,7 +24,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 2. A server-side Supabase Edge Function validates the user's membership, loads the order from the database, and calculates the amount from trusted database values. Never trust a client-supplied amount.
 3. The Edge Function initializes the provider transaction using a server-side secret stored in Supabase Function Secrets. Never place a provider secret in HTML, JavaScript, GitHub, or supabase-config.js.
 4. The browser receives only the hosted checkout URL/access code and opens the provider's checkout page.
-5. The provider sends a webhook to a server-side endpoint. For current Paystack integrations, prefer the `Paystack-Signature` webhook signing secret (`whsec_`): verify the timestamp (within 300 seconds), raw request body and HMAC-SHA512 signature before processing. While legacy `X-Paystack-Signature` is still sent, support its HMAC-SHA512 check during migration.
+5. The provider sends a webhook to a server-side endpoint. OmniBiz verifies Paystack’s current `Paystack-Signature` format using the test/live webhook signing secret (`whsec_`), timestamp (within 300 seconds), exact raw request body and HMAC-SHA512 signature before processing.
 6. Verify the transaction with the provider API and compare the verified amount, currency, reference, and expected order. Handle duplicate webhook deliveries idempotently.
 7. Only after server-side verification should the order/payment record be marked paid. Keep payment status separate from order fulfilment status.
 8. Record provider reference, method, amount, currency, timestamps, and verification outcome. Never store card numbers, CVV, PINs, OTPs, or online banking credentials.
@@ -32,11 +32,13 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 ## Implementation sequence
 
 - [x] Use the existing payment status and provider reference fields; associate manual records with orders.
-- [ ] Add gateway-specific idempotency/reference constraints and review RLS for server-side payment writes.
-- [ ] Build an Edge Function to initialize checkout from an order ID (not a browser amount).
-- [ ] Build a webhook Edge Function with signature verification and idempotent processing.
-- [ ] Add a customer-facing Pay button and pending/success/failed states.
-- [ ] Test using provider test credentials before any live-mode activation.
+- [x] Build an authenticated Edge Function to initialize checkout from a database order ID (not a browser amount).
+- [x] Build a webhook Edge Function with timestamped signature verification, provider-side transaction verification and duplicate-event handling.
+- [x] Add a workspace Orders action that creates a hosted payment link for the customer; the public storefront redirects customers to hosted checkout.
+- [x] Block payment-link creation for cancelled/completed orders and orders with an already verified payment.
+- [x] Add automated signature tests and CI type-checks for both Paystack Edge Functions.
+- [ ] Configure test-mode credentials and complete a real test checkout/webhook round trip.
+- [ ] Review gateway-specific idempotency/reference constraints and complete production RLS review before live activation.
 - [ ] Add Flutterwave only if it provides a needed channel or better merchant coverage.
 
 ## Important limitations
@@ -61,8 +63,8 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 Both backend functions are deployed to the OmniBiz Supabase project:
 
-- `paystack-initialize` — authenticated endpoint. Accepts an order ID and customer email, loads the order total from the database, checks business membership, creates a pending payment record, and asks Paystack for a hosted checkout URL.
-- `paystack-webhook` — public webhook endpoint. Validates Paystack's timestamped `Paystack-Signature`, verifies the transaction directly with Paystack, checks the reference/currency/amount, and only then marks the payment record `verified`. Duplicate successful events are handled safely.
+- `paystack-initialize` — authenticated endpoint (deployed version 2). Accepts an order ID and customer email, loads the order total from the database, checks business membership, rejects cancelled/completed orders and already-verified orders, creates a pending payment record, and asks Paystack for a hosted checkout URL.
+- `paystack-webhook` — public webhook endpoint (deployed version 8). Validates Paystack's timestamped `Paystack-Signature` using a separately tested verifier, verifies the transaction directly with Paystack, checks the reference/currency/amount, and only then marks the payment record `verified`. Duplicate successful events are handled safely.
 - Neither function automatically fulfils an order. Payment and fulfilment remain separate.
 
 ### One-time owner setup still required
@@ -77,3 +79,17 @@ Never put either value in GitHub, the browser, or this chat. Configure Paystack'
 `https://lakgfnhuucajpmcbaioz.supabase.co/functions/v1/paystack-webhook`
 
 Do not enable live payments until test transactions, webhook verification, and the business's Paystack verification are complete.
+
+
+### Test-mode checklist
+
+1. In the Paystack Dashboard, switch to **Test Mode** and copy the test secret key. Generate a separate test webhook signing secret (starts with `whsec_`).
+2. In Supabase Dashboard → Edge Functions → Secrets, add/replace `PAYSTACK_SECRET_KEY` with the test secret key and `PAYSTACK_WEBHOOK_SECRET` with the test signing secret. Do not use live keys yet.
+3. In Paystack Test Mode → Developers / API Configuration, set the webhook URL to the endpoint above.
+4. Sign in to OmniBiz, create a small-value pending order with a valid customer email, then open Orders → **Payment link** and send the copied hosted checkout URL to the test customer.
+5. Complete the checkout using Paystack's official test payment details. Do not enter real card or bank details while testing.
+6. Confirm that the Paystack dashboard shows a successful test transaction and that OmniBiz changes the payment record to `verified`, records the payment method/reference, and moves a pending order to `processing`.
+7. Confirm that replaying the webhook does not create a second payment or duplicate receipt. Test failed/abandoned checkout separately.
+8. Only after all checks pass should live credentials be considered, and only after Paystack approves the merchant account.
+
+The GitHub Actions workflow now type-checks both payment Edge Functions and runs signature tests for genuine signatures, body tampering, expired timestamps, secret rotation and malformed headers. Automated tests do not replace the real Paystack test-mode round trip.
