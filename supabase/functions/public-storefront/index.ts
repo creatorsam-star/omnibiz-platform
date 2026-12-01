@@ -9,6 +9,20 @@ const cors = {
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: cors });
 
+// Public reviews are customer-written. Remove contact details before displaying
+// excerpts on a public storefront, even after a moderator approves the review.
+function redactReviewContactDetails(value: string): string {
+  return value
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email hidden]")
+    .replace(/(?<!\w)\+?\d[\d\s().-]{5,}\d(?!\w)/g, (match) => {
+      const digits = match.replace(/\D/g, "");
+      return digits.length >= 7 && digits.length <= 15 ? "[phone hidden]" : match;
+    })
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "GET") return respond({ error: "Method not allowed" }, 405);
@@ -69,7 +83,7 @@ Deno.serve(async (req: Request) => {
     const list = snippets.get(review.product_id) || [];
     if (list.length < 2) list.push({
       rating: Number(review.rating),
-      text: String(review.review_text || "").slice(0, 500),
+      text: redactReviewContactDetails(String(review.review_text || "").slice(0, 500)),
       created_at: review.created_at
     });
     snippets.set(review.product_id, list);
