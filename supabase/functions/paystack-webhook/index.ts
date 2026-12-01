@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
   if (typeof reference !== "string") return reply({ error: "Missing reference" }, 400);
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: payment, error } = await admin.from("payment_records").select("id,business_id,order_id,amount,status").eq("reference", reference).maybeSingle();
+  const { data: payment, error } = await admin.from("payment_records").select("id,business_id,order_id,amount,status").eq("reference", reference).in("status", ["pending", "verified"]).maybeSingle();
   if (error) return reply({ error: "Could not locate payment record" }, 500);
   if (!payment) return reply({ received: true, ignored: true });
   const syncOrderAfterPayment = async () => {
