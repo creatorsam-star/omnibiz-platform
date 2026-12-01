@@ -37,9 +37,17 @@ grant select on public.customer_loyalty_accounts,public.customer_loyalty_ledger,
 grant update(moderation_status) on public.product_reviews to authenticated;
 create or replace function public.award_customer_loyalty_points()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $
-declare v_customer uuid; v_points integer; v_ledger_id uuid;
+declare v_customer uuid; v_points integer; v_ledger_id uuid; v_prior_points integer;
 begin
- if new.status='verified' and (tg_op='INSERT' or old.status is distinct from 'verified') and new.order_id is not null then
+ if new.status='refunded' and tg_op='UPDATE' and old.status='verified' then
+  select id,points,customer_id into v_ledger_id,v_prior_points,v_customer from public.customer_loyalty_ledger
+  where payment_id=new.id and points>0;
+  if v_ledger_id is not null then
+   update public.customer_loyalty_ledger set points=-v_prior_points,reason='Points reversed after refund' where id=v_ledger_id;
+   update public.customer_loyalty_accounts set points_balance=greatest(0,points_balance-v_prior_points),updated_at=now()
+   where customer_id=v_customer and business_id=new.business_id;
+  end if;
+ elsif new.status='verified' and (tg_op='INSERT' or old.status is distinct from 'verified') and new.order_id is not null then
   select o.customer_id into v_customer from public.orders o where o.id=new.order_id and o.business_id=new.business_id;
   if v_customer is not null then
    v_points:=floor(new.amount/100)::integer;
