@@ -68,3 +68,25 @@ check(event_type in ('order_created','payment_received','customer_receipt','orde
 create index if not exists notification_events_customer_receipts_idx
 on public.notification_events(business_id,order_id,created_at desc)
 where event_type='customer_receipt';
+drop function if exists public.get_notification_preferences(uuid);
+create function public.get_notification_preferences(target_business uuid)
+returns table(email_order_created boolean,email_payment_received boolean,email_order_dispatched boolean,email_order_delivered boolean,email_customer_receipt boolean,owner_email text)
+language plpgsql security definer set search_path=public as $$
+begin
+ if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
+ return query select p.email_order_created,p.email_payment_received,p.email_order_dispatched,p.email_order_delivered,p.email_customer_receipt,p.owner_email
+ from public.notification_preferences p where p.business_id=target_business;
+ if not found then return query select true,true,true,true,true,null::text; end if;
+end; $$;
+drop function if exists public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,text);
+create function public.save_notification_preferences(target_business uuid, order_created boolean, payment_received boolean, order_dispatched boolean, order_delivered boolean, customer_receipt boolean, notification_email text)
+returns void language plpgsql security definer set search_path=public as $$
+begin
+ if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
+ if notification_email is not null and (length(notification_email)>254 or notification_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$') then raise exception 'Enter a valid notification email'; end if;
+ insert into public.notification_preferences(business_id,email_order_created,email_payment_received,email_order_dispatched,email_order_delivered,email_customer_receipt,owner_email)
+ values(target_business,order_created,payment_received,order_dispatched,order_delivered,customer_receipt,nullif(trim(notification_email),''))
+ on conflict(business_id) do update set email_order_created=excluded.email_order_created,email_payment_received=excluded.email_payment_received,email_order_dispatched=excluded.email_order_dispatched,email_order_delivered=excluded.email_order_delivered,email_customer_receipt=excluded.email_customer_receipt,owner_email=excluded.owner_email,updated_at=now();
+end; $$;
+revoke all on function public.get_notification_preferences(uuid),public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,boolean,text) from public,anon,authenticated;
+grant execute on function public.get_notification_preferences(uuid),public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,boolean,text) to authenticated;
