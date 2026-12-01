@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
   if (!business) return respond({ error: "Store not found or currently unavailable" }, 404);
 
   const { data: products, error: productError } = await db.from("products")
-    .select("id,name,description,price,stock,category")
+    .select("id,name,description,price,stock,category,image_url")
     .eq("business_id", business.id).eq("is_active", true).eq("is_published", true)
     .order("name").limit(500);
 
@@ -110,6 +110,7 @@ Deno.serve(async (req: Request) => {
         stock: Number(product.stock),
         in_stock: Number(product.stock) > 0,
         category: product.category || "Other",
+        image_url: product.image_url || "",
         average_rating: stats?.count ? Number((stats.sum / stats.count).toFixed(1)) : null,
         review_count: stats?.count || 0,
         recent_reviews: snippets.get(product.id) || []
