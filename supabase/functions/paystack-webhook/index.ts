@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
     const [{ data: prefs }, { data: business }, { data: order }] = await Promise.all([
       admin.from("notification_preferences").select("email_payment_received,owner_email").eq("business_id", payment.business_id).maybeSingle(),
       admin.from("businesses").select("name").eq("id", payment.business_id).maybeSingle(),
-      admin.from("orders").select("reference,total").eq("id", payment.order_id).maybeSingle()
+      admin.from("orders").select("reference,total,status,notes,customers(name,email),order_items(item_name,quantity,unit_price)").eq("id", payment.order_id).maybeSingle()
     ]);
     const recipient = prefs?.owner_email || "";
     if (prefs?.email_payment_received !== false && recipient && business && order) {
@@ -94,6 +94,32 @@ Deno.serve(async (req: Request) => {
         const sent = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: resendFrom, to: [recipient], subject: "Payment received · " + business.name, html: "<h2>Payment confirmed</h2><p>Your OmniBiz business received a verified payment.</p><p>Order: " + safe(order.reference) + "</p><p>Amount: NGN " + safe(Number(order.total).toLocaleString("en-NG", { minimumFractionDigits: 2 })) + "</p>" }) });
         const mail = await sent.json().catch(() => ({}));
         await admin.from("notification_events").update(sent.ok ? { status: "sent", provider_reference: mail.id || null, sent_at: new Date().toISOString() } : { status: "failed", error_message: String(mail.message || "Email provider rejected the request").slice(0, 500) }).eq("id", log.data.id);
+      }
+    }
+    // Send the customer a receipt only after Paystack verification succeeds.
+    const customer = Array.isArray(order?.customers) ? order.customers[0] : order?.customers;
+    if (prefs?.email_customer_receipt !== false && customer?.email) {
+      const receiptLog = await admin.from("notification_events").insert({
+        business_id: payment.business_id, order_id: payment.order_id, event_type: "customer_receipt",
+        recipient_email: customer.email, channel: "email", status: "queued"
+      }).select("id").single();
+      if (!receiptLog.error) {
+        const safe = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, x => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]!));
+        const lines = (order.order_items || []).map((line: any) =>
+          "<tr><td style='padding:9px;border-bottom:1px solid #eaecf0'>" + safe(line.item_name) + "</td><td style='padding:9px;text-align:center;border-bottom:1px solid #eaecf0'>" + safe(line.quantity) + "</td><td style='padding:9px;text-align:right;border-bottom:1px solid #eaecf0'>NGN " + safe((Number(line.unit_price) * Number(line.quantity)).toLocaleString("en-NG", { minimumFractionDigits: 2 })) + "</td></tr>"
+        ).join("");
+        const trackingUrl = "https://creatorsam-star.github.io/omnibiz-platform/track-order.html?reference=" + encodeURIComponent(order.reference);
+        const latePayment = order.status === "cancelled";
+        const receiptHtml = "<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#101828'><h2>Payment receipt</h2><p>Hello " + safe(customer.name || "there") + ",</p><p>We have verified your payment for order <strong>" + safe(order.reference) + "</strong>.</p><table style='width:100%;border-collapse:collapse'><thead><tr><th style='text-align:left;padding:9px'>Item</th><th>Qty</th><th style='text-align:right'>Amount</th></tr></thead><tbody>" + lines + "</tbody></table><p style='text-align:right;font-size:18px'><strong>Total paid: NGN " + safe(Number(order.total).toLocaleString("en-NG", { minimumFractionDigits: 2 })) + "</strong></p><p>Payment reference: " + safe(reference) + "</p>" + (latePayment ? "<p style='padding:12px;background:#fff4e5;border-radius:8px'>Your payment arrived after the stock reservation expired. The store has been alerted and will contact you to arrange fulfilment or a refund.</p>" : "<p>Your payment has been confirmed. Thank you for your order.</p>") + "<p><a href='" + trackingUrl + "'>Track your order</a></p><p style='font-size:12px;color:#667085'>This receipt confirms payment received by the payment provider. Keep your order reference private.</p></div>";
+        const receiptResponse = await fetch("https://api.resend.com/emails", {
+          method: "POST", headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: resendFrom, to: [customer.email], subject: "Your payment receipt · " + order.reference, html: receiptHtml })
+        });
+        const receiptResult = await receiptResponse.json().catch(() => ({}));
+        await admin.from("notification_events").update(receiptResponse.ok
+          ? { status: "sent", provider_reference: receiptResult.id || null, sent_at: new Date().toISOString() }
+          : { status: "failed", error_message: String(receiptResult.message || "Email provider rejected the receipt").slice(0, 500) }
+        ).eq("id", receiptLog.data.id);
       }
     }
   }
