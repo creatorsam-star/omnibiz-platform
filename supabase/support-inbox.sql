@@ -37,3 +37,21 @@ create policy "Operators add ticket messages" on public.support_ticket_messages 
 grant select on public.support_tickets,public.support_ticket_messages to authenticated;
 grant insert,update on public.support_tickets to authenticated;
 grant select,insert on public.support_ticket_messages to authenticated;
+-- Keep ticket ownership and customer association immutable through the public Data API.
+revoke insert,update on public.support_tickets from authenticated;
+grant insert(business_id,customer_id,subject,description,priority,created_by) on public.support_tickets to authenticated;
+grant update(status,priority,updated_at,resolved_at) on public.support_tickets to authenticated;
+
+create or replace function public.validate_support_ticket_customer()
+returns trigger language plpgsql set search_path=public as $$
+begin
+ if new.customer_id is not null and not exists(
+  select 1 from public.customers c where c.id=new.customer_id and c.business_id=new.business_id
+ ) then raise exception 'Customer must belong to the same business as the support ticket'; end if;
+ return new;
+end; $$;
+drop trigger if exists support_ticket_customer_business_check on public.support_tickets;
+create trigger support_ticket_customer_business_check
+before insert or update of customer_id,business_id on public.support_tickets
+for each row execute function public.validate_support_ticket_customer();
+revoke all on function public.validate_support_ticket_customer() from public,anon,authenticated;
