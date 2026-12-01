@@ -318,3 +318,8 @@ drop trigger if exists businesses_owner_immutable on public.businesses;
 create trigger businesses_owner_immutable
 before update of owner_id on public.businesses
 for each row execute function public.prevent_business_owner_change();
+
+
+-- Trigger-only functions must not be callable through the public API.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.validate_business_references() from public, anon, authenticated;
