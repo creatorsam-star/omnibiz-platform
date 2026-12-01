@@ -27,3 +27,14 @@ The storefront reservation module enables pg_cron and schedules `expire_storefro
 
 
 Team access is managed by `team-invitations.sql`. Invitations are bound to an email address, stored as token hashes, expire after seven days and are accepted only by a signed-in account with the matching email. The owner/admin shares the generated link manually; automatic email delivery is not configured.
+
+
+## Business email notifications
+
+The notification preferences and event-log tables are created by `notification-preferences.sql`. The `send-business-notification` Edge Function sends owner/admin-triggered order, dispatch and delivery alerts. The Paystack webhook sends a payment-received alert only after server-side transaction verification. Failed email delivery never reverses a verified payment.
+
+To activate email delivery, create a Resend account and verify a sending domain/address, then add these values in Supabase Dashboard → Edge Functions → Secrets:
+- `RESEND_API_KEY`
+- `RESEND_FROM_EMAIL` (a sender address on the verified domain)
+
+Do not paste these secrets into GitHub or ChatGPT. Without these secrets, notification preferences still save, but email sends return a configuration message. Resend usage and domain verification may have costs/limits; check the provider's current plan before enabling.
