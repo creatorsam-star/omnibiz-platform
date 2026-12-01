@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <meta name="description" content="Your OmniBiz business overview.">
+  <title>Dashboard — OmniBiz</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">OmniBiz</a>
+    <nav class="dashboard-nav" aria-label="Main navigation">
+      <a href="dashboard.html" aria-current="page">Dashboard</a>
+      <a href="products.html">Products</a>
+      <a href="orders.html">Orders</a>
+      <a href="customers.html">Customers</a>
+      <a href="payments.html">Payments</a>
+    </nav>
+  </header>
+  <main class="dashboard-wrap">
+    <section class="dashboard-heading">
+      <div><span class="eyebrow">YOUR WORKSPACE</span><h1>Business dashboard</h1><p>A live summary of the information saved in this browser.</p></div>
+      <a class="button" href="products.html">＋ Add a product</a>
+    </section>
+    <section class="dashboard-notice" role="note"><strong>Preview storage:</strong> Your records currently stay in this browser on this device. They are not yet backed up online or shared with other devices. Avoid using this preview for confidential customer information.</section>
+    <section class="dashboard-metrics" aria-label="Business totals">
+      <article class="dash-card"><span>Products</span><strong id="totalProducts">0</strong><small id="stockSummary">0 units in stock</small></article>
+      <article class="dash-card"><span>Orders</span><strong id="totalOrders">0</strong><small id="pendingOrders">0 pending</small></article>
+      <article class="dash-card"><span>Customers</span><strong id="totalCustomers">0</strong><small>Saved in this browser</small></article>
+      <article class="dash-card"><span>Payments recorded</span><strong id="totalPayments">₦0</strong><small id="paymentCount">0 records · manual tracking</small></article>
+    </section>
+    <section class="dashboard-columns">
+      <article class="dash-panel">
+        <div class="panel-heading"><div><span class="eyebrow">LATEST ACTIVITY</span><h2>Recent orders</h2></div><a href="orders.html">Manage orders →</a></div>
+        <div class="table-scroll"><table><thead><tr><th>Reference</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead><tbody id="recentOrders"><tr><td colspan="4" class="empty-state">No orders recorded yet.</td></tr></tbody></table></div>
+      </article>
+      <article class="dash-panel">
+        <div class="panel-heading"><div><span class="eyebrow">INVENTORY</span><h2>Low stock</h2></div><a href="products.html">Manage products →</a></div>
+        <ul class="low-stock-list" id="lowStock"><li class="empty-state">No products recorded yet.</li></ul>
+      </article>
+    </section>
+    <section class="dashboard-quicklinks">
+      <a href="products.html"><strong>Products</strong><span>Add items and update stock</span></a>
+      <a href="orders.html"><strong>Orders</strong><span>Create and track orders</span></a>
+      <a href="customers.html"><strong>Customers</strong><span>Manage customer records</span></a>
+      <a href="payments.html"><strong>Payments</strong><span>Record payments manually</span></a>
+    </section>
+    <p class="dashboard-footnote">Dashboard figures are calculated from the records on this device. Payment entries are manual records, not proof of a bank transaction or live checkout.</p>
+  </main>
+  <footer><strong>OmniBiz</strong><span>Business, simplified.</span><small>Early development preview · 2026</small></footer>
+  <script src="dashboard.js"></script>
+</body>
+</html>
