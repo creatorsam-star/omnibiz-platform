@@ -2,13 +2,13 @@
 
 ## Current state
 
-The Payments page is a manual payment register. It does not collect money, connect to a bank, or automatically confirm transfers. Do not describe an order as paid based only on a browser redirect, screenshot, or customer claim.
+The Payments page is a manual payment register. It can now associate a manually entered payment with an existing order and displays the record status/order reference. It does not collect money, connect to a bank, or automatically confirm transfers. A manually entered record remains `recorded`, never `verified`. Do not describe an order as paid based only on a browser redirect, screenshot, or customer claim.
 
 ## Recommended first provider: Paystack (Nigeria)
 
 Use Paystack-hosted Checkout as the first integration because it supports one checkout flow across the payment channels enabled for a merchant, including cards and bank transfers where available. Customers can choose the supported method at checkout.
 
-Official references:
+Official references (checked 1 December 2026):
 - https://paystack.com/docs/v2/payments/online/checkout
 - https://paystack.com/docs/api/transaction/
 - https://paystack.com/docs/payments/webhooks/
@@ -24,14 +24,15 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 2. A server-side Supabase Edge Function validates the user's membership, loads the order from the database, and calculates the amount from trusted database values. Never trust a client-supplied amount.
 3. The Edge Function initializes the provider transaction using a server-side secret stored in Supabase Function Secrets. Never place a provider secret in HTML, JavaScript, GitHub, or supabase-config.js.
 4. The browser receives only the hosted checkout URL/access code and opens the provider's checkout page.
-5. The provider sends a webhook to a server-side endpoint. Verify the provider signature/hash before processing it.
+5. The provider sends a webhook to a server-side endpoint. For current Paystack integrations, prefer the `Paystack-Signature` webhook signing secret (`whsec_`): verify the timestamp (within 300 seconds), raw request body and HMAC-SHA512 signature before processing. While legacy `X-Paystack-Signature` is still sent, support its HMAC-SHA512 check during migration.
 6. Verify the transaction with the provider API and compare the verified amount, currency, reference, and expected order. Handle duplicate webhook deliveries idempotently.
 7. Only after server-side verification should the order/payment record be marked paid. Keep payment status separate from order fulfilment status.
 8. Record provider reference, method, amount, currency, timestamps, and verification outcome. Never store card numbers, CVV, PINs, OTPs, or online banking credentials.
 
 ## Implementation sequence
 
-- [ ] Add payment status and provider reference fields with restrictive RLS.
+- [x] Use the existing payment status and provider reference fields; associate manual records with orders.
+- [ ] Add gateway-specific idempotency/reference constraints and review RLS for server-side payment writes.
 - [ ] Build an Edge Function to initialize checkout from an order ID (not a browser amount).
 - [ ] Build a webhook Edge Function with signature verification and idempotent processing.
 - [ ] Add a customer-facing Pay button and pending/success/failed states.
@@ -44,3 +45,13 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - Real payments require a verified merchant account and provider credentials. The business owner must add secret keys directly to Supabase Function Secrets; do not send secrets in chat.
 - GitHub Pages is a static host. Payment initialization and webhook verification must run server-side, not in browser JavaScript.
 - Provider fees and eligibility should be checked on the provider's current official pricing/account pages before launch.
+
+
+## Paystack implementation notes
+
+- Initialize transactions only from the backend using `POST https://api.paystack.co/transaction/initialize`.
+- Amounts are in the smallest currency unit: NGN amounts must be converted to kobo (₦1 = 100 kobo).
+- Restrict checkout channels to those enabled and eligible for the merchant, for example `card` and `bank_transfer`.
+- Verify a transaction server-side using `GET /transaction/verify/{reference}`; require `data.status = success`, expected NGN currency and exact expected amount before marking a payment verified.
+- Webhook endpoint must read raw bytes before JSON parsing, reject invalid/old signatures, and be idempotent. Never treat a callback redirect as proof of payment.
+- Paystack's current webhook signing-secret format is timestamped `Paystack-Signature`; do not rely only on old examples that use `X-Paystack-Signature`.
