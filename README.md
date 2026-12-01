@@ -87,3 +87,12 @@ Customer profiles show order history, total order count, last order date and ver
 
 ## AI credits and subscription foundation
 The database includes a workspace-scoped AI credit wallet and append-only usage ledger. Authenticated workspace members can claim the configured daily allowance once per UTC day and consume credits through an idempotent, balance-checked RPC. Wallet changes are not directly writable by browser clients; service-role access is reserved for trusted billing administration. The current default is a five-credit daily free preview. Paid plan activation, subscription checkout, AI generation, and provider billing webhooks are not enabled yet. Credit values are provisional and must be tuned against real model costs before launch.
+
+
+## Marketing campaign planner
+
+- `marketing.html` and `marketing.js` provide campaign drafts for WhatsApp, Instagram, Facebook, TikTok, email and other channels.
+- Campaigns can be drafted, edited, scheduled as a planning status, marked published, archived, copied, and deleted. Cloud records are stored per workspace in `marketing_campaigns`; local preview records stay in this browser.
+- Workspace members can view campaigns; owner/admin/staff roles can create, edit and delete. Row-level security is enabled.
+- AI drafting uses the existing `ai-generate-content` Edge Function and one credit per request. Configure `AI_API_URL`, `AI_API_KEY` and `AI_MODEL` in Supabase Function Secrets to enable it.
+- WhatsApp opens a prefilled `wa.me` message for the user to review and send. No social platform is automatically published to, and scheduled status is a reminder/planning field rather than an automated publishing job.
