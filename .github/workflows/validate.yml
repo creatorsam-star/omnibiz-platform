@@ -1,11 +1,11 @@
-name: Validate OmniBiz JavaScript
+name: Validate OmniBiz JavaScript and assets
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 jobs:
-  javascript-syntax:
+  validation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,3 +19,5 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+      - name: Check local page and asset references
+        run: node scripts/validate-assets.mjs
