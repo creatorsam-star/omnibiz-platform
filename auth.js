@@ -28,13 +28,31 @@
     $("password").autocomplete = signup ? "new-password" : "current-password";
     setMessage(signup ? "Create an account using your email address." : "Enter your email and password to sign in.");
   }
+  async function finishOnboarding() {
+    const pendingName = localStorage.getItem("omnibiz-pending-business-name");
+    const { data: businesses, error } = await client.from("businesses").select("id").limit(1);
+    if (error) throw error;
+    if (!businesses.length) {
+      if (!pendingName) {
+        setMessage("Your account is signed in, but no business workspace exists. Sign up again or contact support to finish setup.");
+        return false;
+      }
+      const { error: createError } = await client.rpc("create_business", {
+        business_name: pendingName, business_currency: "NGN"
+      });
+      if (createError) throw createError;
+    }
+    localStorage.removeItem("omnibiz-pending-business-name");
+    window.location.href = "dashboard.html";
+    return true;
+  }
+
   $("show-login").addEventListener("click", () => setMode("login"));
   $("show-signup").addEventListener("click", () => setMode("signup"));
-
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!client && !configure()) {
-      setMessage("Cloud accounts are not active yet. Add the Supabase Project URL and publishable/anon key to supabase-config.js after creating your project.");
+      setMessage("Cloud accounts are not active yet. Add your Supabase Project URL and publishable/anon key to supabase-config.js. Never use a service_role key.");
       return;
     }
     const email = $("email").value.trim();
@@ -45,24 +63,20 @@
       if (mode === "signup") {
         const fullName = $("full-name").value.trim();
         const businessName = $("business-name").value.trim();
+        localStorage.setItem("omnibiz-pending-business-name", businessName);
         const { data, error } = await client.auth.signUp({
           email, password, options: { data: { full_name: fullName } }
         });
         if (error) throw error;
         if (!data.session) {
-          setMessage("Account created. Check your email to confirm it, then return here to sign in and create your business workspace.");
+          setMessage("Account created. Confirm your email using the message Supabase sends. Then return here and sign in; OmniBiz will finish creating your business workspace.");
           return;
         }
-        const { error: businessError } = await client.rpc("create_business", {
-          business_name: businessName, business_currency: "NGN"
-        });
-        if (businessError) throw businessError;
-        window.location.href = "dashboard.html";
       } else {
         const { error } = await client.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        window.location.href = "dashboard.html";
       }
+      await finishOnboarding();
     } catch (error) {
       setMessage(error.message || "Something went wrong. Please try again.");
     } finally {
@@ -71,9 +85,14 @@
   });
 
   if (configure()) {
-    client.auth.getSession().then(({ data }) => {
-      if (data.session) setMessage("You are already signed in. Open your dashboard.");
-      else setMessage("Cloud authentication is ready. Sign in or create an account.");
+    client.auth.getSession().then(async ({ data, error }) => {
+      if (error) return setMessage(error.message);
+      if (data.session) {
+        try { await finishOnboarding(); }
+        catch (e) { setMessage("Signed in, but workspace setup needs attention: " + (e.message || "Please try again.")); }
+      } else {
+        setMessage("Supabase configuration detected. Sign in or create your account.");
+      }
     });
   } else {
     setMessage("Setup required: add your Supabase Project URL and publishable/anon key to supabase-config.js. Do not use a service_role key.");
