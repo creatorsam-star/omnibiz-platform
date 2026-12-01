@@ -14,6 +14,38 @@ Deno.serve(async(req:Request)=>{
  const email=user.email.trim().toLowerCase();
  if(req.method==="POST"){
   let body:any;try{body=await req.json()}catch{return reply({error:"Invalid request"},400)}
+  const action=String(body?.action||"");
+  if(action==="create_support_ticket"||action==="reply_support_ticket"){
+   const {data:matched,error:matchError}=await admin.from("customers").select("id,business_id").ilike("email",email);
+   if(matchError)return reply({error:"Could not verify customer account"},500);
+   if(!matched?.length)return reply({error:"No customer profile matches this email"},404);
+   if(action==="create_support_ticket"){
+    const businessId=String(body.business_id||"");
+    const customer=matched.find((x:any)=>x.business_id===businessId);
+    const subject=String(body.subject||"").trim(),description=String(body.description||"").trim();
+    if(!customer)return reply({error:"This business is not linked to your account"},403);
+    if(subject.length<3||subject.length>180||description.length<3||description.length>5000)return reply({error:"Enter a subject and describe your issue"},400);
+    const {data:ticket,error}=await admin.from("support_tickets").insert({
+     business_id:businessId,customer_id:customer.id,customer_user_id:user.id,
+     subject,description,priority:"normal",created_by:user.id
+    }).select("id,subject,status,created_at").single();
+    if(error)return reply({error:"Could not create your support request"},500);
+    return reply({ticket},201);
+   }
+   const ticketId=String(body.ticket_id||""),message=String(body.message||"").trim();
+   if(!ticketId||message.length<1||message.length>5000)return reply({error:"Write a message before sending"},400);
+   const {data:ticket,error:ticketError}=await admin.from("support_tickets")
+    .select("id,business_id,customer_id,customer_user_id")
+    .eq("id",ticketId).in("customer_id",matched.map((x:any)=>x.id)).maybeSingle();
+   if(ticketError||!ticket||(ticket.customer_user_id&&ticket.customer_user_id!==user.id))return reply({error:"Support request not found"},404);
+   const {data:sent,error:sendError}=await admin.from("support_ticket_messages").insert({
+    ticket_id:ticket.id,business_id:ticket.business_id,sender_id:user.id,
+    sender_type:"customer",is_public:true,message
+   }).select("id,created_at").single();
+   if(sendError)return reply({error:"Could not send your reply"},500);
+   await admin.from("support_tickets").update({updated_at:new Date().toISOString(),status:"open"}).eq("id",ticket.id);
+   return reply({message:sent},201);
+  }
   const {order_id,order_item_id,rating,review_text}=body||{};
   if(typeof order_id!=="string"||typeof order_item_id!=="string"||!Number.isInteger(rating)||rating<1||rating>5||String(review_text||"").length>1200)return reply({error:"Check the review details"},400);
   const {data:order,error}=await admin.from("orders").select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)").eq("id",order_id).eq("order_items.id",order_item_id).ilike("customers.email",email).maybeSingle();
@@ -30,14 +62,15 @@ Deno.serve(async(req:Request)=>{
  if(!customers?.length)return reply({error:"No customer profile matches this email yet. Place an order with this email first."},404);
  const accounts=[];
  for(const customer of customers){
-  const [{data:business},{data:orders},{data:wallet},{data:ledger}]=await Promise.all([
+  const [{data:business},{data:orders},{data:wallet},{data:ledger},{data:supportTickets}]=await Promise.all([
    admin.from("businesses").select("name,storefront_slug,currency").eq("id",customer.business_id).maybeSingle(),
    admin.from("orders").select("id,reference,status,total,created_at,order_items(id,item_name,quantity,unit_price,product_id)").eq("business_id",customer.business_id).eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(50),
    admin.from("customer_loyalty_accounts").select("points_balance,lifetime_points").eq("customer_id",customer.id).maybeSingle(),
-   admin.from("customer_loyalty_ledger").select("points,reason,created_at").eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(20)
+   admin.from("customer_loyalty_ledger").select("points,reason,created_at").eq("customer_id",customer.id).order("created_at",{ascending:false}).limit(20),
+   admin.from("support_tickets").select("id,subject,description,status,priority,created_at,updated_at,support_ticket_messages(id,message,sender_type,is_public,created_at)").eq("business_id",customer.business_id).eq("customer_id",customer.id).eq("support_ticket_messages.is_public",true).order("updated_at",{ascending:false}).limit(30)
   ]);
   const ids=(orders||[]).map((o:any)=>o.id);const {data:payments}=ids.length?await admin.from("payment_records").select("order_id,status,method,paid_at").in("order_id",ids):{data:[]};
-  accounts.push({customer:{id:customer.id,name:customer.name},business,orders:(orders||[]).map((o:any)=>({...o,payments:(payments||[]).filter((p:any)=>p.order_id===o.id)})),loyalty:wallet||{points_balance:0,lifetime_points:0},ledger:ledger||[]});
+  accounts.push({customer:{id:customer.id,name:customer.name},business,support_tickets:supportTickets||[],orders:(orders||[]).map((o:any)=>({...o,payments:(payments||[]).filter((p:any)=>p.order_id===o.id)})),loyalty:wallet||{points_balance:0,lifetime_points:0},ledger:ledger||[]});
  }
  return reply({email,accounts});
 });
