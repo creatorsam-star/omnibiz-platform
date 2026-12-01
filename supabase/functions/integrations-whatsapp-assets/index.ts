@@ -14,21 +14,18 @@ Deno.serve(async req=>{
   if(!/^[0-9a-f-]{36}$/i.test(businessId)||!["list","select"].includes(action))return json({error:"invalid_input"},400);
   const mr=await rest(`business_members?select=role&business_id=eq.${businessId}&user_id=eq.${user.id}&limit=1`);const members=await mr.json();if(!mr.ok||!members.length||!["owner","admin"].includes(members[0].role))return json({error:"owner_admin_required"},403);
   const cr=await rest(`integration_credentials?select=encrypted_access_token,access_token_iv&business_id=eq.${businessId}&provider=eq.whatsapp_business&limit=1`);const creds=await cr.json();if(!cr.ok||!creds[0])return json({error:"whatsapp_embedded_signup_authorization_missing"},404);
-  const token=await decrypt(creds[0].encrypted_access_token,creds[0].access_token_iv),version=Deno.env.get("META_GRAPH_API_VERSION")??"v24.0";
-  const br=await fetch(`https://graph.facebook.com/${version}/me/businesses?fields=id,name&limit=100&access_token=${encodeURIComponent(token)}`);const bp=await br.json();if(!br.ok||bp.error)return json({error:"meta_business_list_failed"},502);
-  const assets:any[]=[];
-  for(const business of (bp.data??[]).slice(0,30)){
-    const wr=await fetch(`https://graph.facebook.com/${version}/${business.id}/owned_whatsapp_business_accounts?fields=id,name&limit=100&access_token=${encodeURIComponent(token)}`);const wp=await wr.json();if(!wr.ok||wp.error)continue;
-    for(const waba of wp.data??[]){
-      const pr=await fetch(`https://graph.facebook.com/${version}/${waba.id}/phone_numbers?fields=id,display_phone_number,verified_name&limit=100&access_token=${encodeURIComponent(token)}`);const pp=await pr.json();if(!pr.ok||pp.error)continue;
-      assets.push({business_id:business.id,business_name:business.name,waba_id:waba.id,waba_name:waba.name,phone_numbers:(pp.data??[]).map((p:any)=>({id:p.id,display_phone_number:p.display_phone_number,verified_name:p.verified_name}))});
-    }
-  }
+  const ir=await rest(`business_integrations?select=id,metadata&business_id=eq.${businessId}&provider=eq.whatsapp_business&limit=1`);const integrations=await ir.json();const integration=integrations[0];const wabaId=String(integration?.metadata?.waba_id??"");
+  if(!wabaId)return json({error:"whatsapp_waba_id_missing"},409);
+  const token=await decrypt(creds[0].encrypted_access_token,creds[0].access_token_iv),version=Deno.env.get("META_GRAPH_API_VERSION")??"v26.0";
+  const pr=await fetch(`https://graph.facebook.com/${version}/${wabaId}/phone_numbers?fields=id,display_phone_number,verified_name&limit=100&access_token=${encodeURIComponent(token)}`);const pp=await pr.json();if(!pr.ok||pp.error)return json({error:"whatsapp_phone_list_failed"},502);
+  const assets=[{waba_id:wabaId,phone_numbers:(pp.data??[]).map((p:any)=>({id:p.id,display_phone_number:p.display_phone_number,verified_name:p.verified_name}))}];
   if(action==="list")return json({assets});
-  const match=assets.flatMap(a=>a.phone_numbers.map((p:any)=>({...p,waba_id:a.waba_id,business_id:a.business_id}))).find((p:any)=>String(p.id)===String(b.phone_number_id)&&String(p.waba_id)===String(b.waba_id));
+  const match=assets.flatMap(a=>a.phone_numbers.map((p:any)=>({...p,waba_id:a.waba_id}))).find((p:any)=>String(p.id)===String(b.phone_number_id)&&String(p.waba_id)===wabaId);
   if(!match)return json({error:"phone_number_not_available_to_business"},404);
   const up=await rest(`integration_credentials?business_id=eq.${businessId}&provider=eq.whatsapp_business`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({provider_account_id:String(match.id),updated_at:new Date().toISOString()})});if(!up.ok)return json({error:"credential_account_update_failed"},500);
-  const status=await rest(`business_integrations?business_id=eq.${businessId}&provider=eq.whatsapp_business`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"connected",provider_account_id:String(match.id),display_name:match.verified_name||match.display_phone_number,connected_at:new Date().toISOString(),last_error_code:null,metadata:{waba_id:String(match.waba_id),phone_number_id:String(match.id),business_id:String(match.business_id)},updated_at:new Date().toISOString()})});if(!status.ok)return json({error:"integration_status_update_failed"},500);
-  return json({ok:true,status:"connected",phone_number:{id:match.id,display_phone_number:match.display_phone_number,verified_name:match.verified_name}});
+  const subscribe=await fetch(`https://graph.facebook.com/${version}/${match.waba_id}/subscribed_apps?access_token=${encodeURIComponent(token)}`,{method:"POST"});
+  const webhookSubscribed=subscribe.ok,connectionStatus=webhookSubscribed?"connected":"pending";
+  const status=await rest(`business_integrations?business_id=eq.${businessId}&provider=eq.whatsapp_business`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:connectionStatus,provider_account_id:String(match.id),display_name:match.verified_name||match.display_phone_number,connected_at:webhookSubscribed?new Date().toISOString():null,last_error_code:webhookSubscribed?null:"webhook_subscription_required",metadata:{waba_id:String(match.waba_id),phone_number_id:String(match.id),embedded_signup_version:"v5",webhook_subscribed:webhookSubscribed},updated_at:new Date().toISOString()})});if(!status.ok)return json({error:"integration_status_update_failed"},500);
+  return json({ok:true,status:connectionStatus,webhook_subscribed:webhookSubscribed,phone_number:{id:match.id,display_phone_number:match.display_phone_number,verified_name:match.verified_name}});
  }catch(e){return json({error:e instanceof Error?e.message:"unexpected_error"},500)}
 });
