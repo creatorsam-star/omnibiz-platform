@@ -23,9 +23,7 @@ Deno.serve(async req=>{
   }else if(provider==="instagram"){
     const r=await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(old)}`);const d=await r.json();if(!r.ok||d.error)return json({error:"provider_refresh_failed"},502);access=d.access_token;expires=d.expires_in?new Date(Date.now()+Number(d.expires_in)*1000).toISOString():null;
   }else{
-    const id=Deno.env.get("META_APP_ID"),secret=Deno.env.get("META_APP_SECRET"),version=Deno.env.get("META_GRAPH_API_VERSION")??"v24.0";
-    if(!id||!secret)return json({error:"meta_secrets_missing_reconnect_required"},503);
-    const url=new URL(`https://graph.facebook.com/${version}/oauth/access_token`);url.search=new URLSearchParams({grant_type:"fb_exchange_token",client_id:id,client_secret:secret,fb_exchange_token:old}).toString();const r=await fetch(url);const d=await r.json();if(!r.ok||d.error)return json({error:"provider_refresh_failed"},502);access=d.access_token;expires=d.expires_in?new Date(Date.now()+Number(d.expires_in)*1000).toISOString():null;
+    return json({error:"meta_token_refresh_not_supported_reconnect_required"},409);
   }
   const encA=await crypt(access,"encrypt") as {ciphertext:string,iv:string};const encR=refresh?await crypt(refresh,"encrypt") as {ciphertext:string,iv:string}:null;
   const up=await rest(`integration_credentials?business_id=eq.${businessId}&provider=eq.${provider}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({encrypted_access_token:encA.ciphertext,access_token_iv:encA.iv,encrypted_refresh_token:encR?.ciphertext??null,refresh_token_iv:encR?.iv??null,token_expires_at:expires,updated_at:new Date().toISOString()})});
