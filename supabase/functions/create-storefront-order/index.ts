@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
   const productIds = [...quantities.keys()];
   const { data: products, error: productError } = await db.from("products")
-    .select("id,business_id,name,price,stock,is_active,is_published")
+    .select("id,business_id,name,price,cost_price,stock,is_active,is_published")
     .eq("business_id", business.id).in("id", productIds)
     .eq("is_active", true).eq("is_published", true);
   if (productError) return reply({ error: "Could not validate your cart." }, 500);
@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
 
   const orderItems = products.map((p: any) => ({
     order_id: order.id, product_id: p.id, item_name: p.name,
-    quantity: quantities.get(p.id)!, unit_price: Number(p.price)
+    quantity: quantities.get(p.id)!, unit_price: Number(p.price), unit_cost: Number(p.cost_price || 0)
   }));
   const { error: itemsError } = await db.from("order_items").insert(orderItems);
   if (itemsError) {
