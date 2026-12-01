@@ -34,6 +34,8 @@ The following database SQL modules have been applied to the connected project:
 - `supabase/team-invitations.sql`
 - `supabase/notification-preferences.sql`
 - `supabase/support-inbox.sql`
+- `supabase/expenses.sql`
+- `supabase/product-cost-tracking.sql`
 - Follow-up migrations restricting direct execution of trigger-only functions.
 
 All public application tables have RLS enabled, including private team invitations, notification records, support tickets and stock reservations.
