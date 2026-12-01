@@ -8,7 +8,8 @@ All function URLs use:
 | Function | Auth mode | Purpose |
 |---|---|---|
 | `integrations-oauth-start` | JWT required | Verifies signed-in user + owner/admin membership, creates short-lived hashed OAuth state and redirects to a configured provider |
-| `integrations-oauth-callback` | Public callback | Consumes state once, exchanges authorization code server-side and stores tokens encrypted |
+| `integrations-oauth-callback` | Public redirect callback | Consumes state once, exchanges TikTok/Instagram/Facebook authorization codes server-side and stores tokens encrypted |
+| `integrations-whatsapp-complete` | JWT required | Consumes Embedded Signup state, exchanges the short-lived Meta code server-side, stores the Business Integration System User token encrypted and subscribes the WABA webhook |
 | `integrations-disconnect` | JWT required | Attempts provider revocation, deletes local credentials and marks integration disconnected |
 | `integrations-token-refresh` | JWT required | Refreshes TikTok/Instagram tokens and rotates TikTok refresh tokens; Meta tokens currently require reauthorization when expired |
 | `integrations-token-refresh` | JWT required | Refreshes TikTok/Instagram tokens and rotates TikTok refresh tokens |
@@ -59,14 +60,14 @@ Configure Facebook Login, Pages permissions and the callback URI. The callback f
 - `META_EMBEDDED_SIGNUP_CONFIG_ID`
 - `META_WEBHOOK_VERIFY_TOKEN`
 
-WhatsApp Business onboarding is deliberately disabled in the UI until Meta Embedded Signup configuration exists. A normal Facebook OAuth grant is not sufficient to connect a WABA and phone number. The current webhook function verifies Meta signatures and records only inbound WhatsApp message IDs plus business routing metadata in `integration_events`. It deliberately does not store message bodies, sender phone numbers or raw webhook payloads, and it does not yet create an inbox or automate replies. Build/verify the Embedded Signup client event handler, WABA/phone-number selection, webhook subscription and opt-in/template policy before enabling messaging.
+WhatsApp Business onboarding is deliberately disabled in the UI until Meta Embedded Signup configuration exists. A normal Facebook OAuth grant is not sufficient to connect a WABA and phone number. WhatsApp uses Meta Embedded Signup v5 in the Facebook JavaScript SDK, not a redirect to the normal Facebook Login dialog. The browser receives the one-time code and the selected WABA/phone identifiers through separate SDK callback and `postMessage` channels; the client waits for both and sends the code/state/asset IDs to `integrations-whatsapp-complete`. The function exchanges the code server-side, stores the Business Integration System User token encrypted, subscribes the WABA, and uses `integrations-whatsapp-assets` for phone selection when needed. The Meta webhook verifies raw-body HMAC signatures and records only message IDs plus business routing metadata for WhatsApp, Instagram and Facebook Pages. It deliberately does not store message bodies, sender IDs, phone numbers, media URLs or raw payloads, and it does not yet create a customer inbox or send automated replies.
 
 ## Current functional boundaries
 
 - Instagram: OAuth exchange and token encryption are deployed. A real app/account test and Meta review are still required.
 - TikTok: OAuth exchange, encrypted access/refresh tokens and refresh-token rotation are deployed. The Direct Post workflow (creator info, explicit post preview/consent, media upload and status polling) is not yet enabled. Manual sharing remains available.
 - Facebook Pages: OAuth exchange and encrypted user token are deployed; Page listing/selection is deployed. A real Page test and required Meta permission review are still required.
-- WhatsApp Business: Embedded Signup and WABA/phone-number selection endpoints are deployed; no provider app/config is connected yet and a real signup test is required.
+- WhatsApp Business: Embedded Signup v5 client/server flow, WABA phone-number selection, encrypted token storage and WABA webhook subscription attempt are deployed. No Meta app/config is connected yet; real signup, webhook and messaging tests remain required.
 - Meta webhook: validates handshake and HMAC signatures but intentionally does not yet process customer messages.
 - Shopify, Google Drive and Stripe: remain planned and have no OAuth flows yet.
 - Regular WhatsApp: manual `wa.me` handoff only; no API, private inbox access or automated sending.
@@ -79,7 +80,7 @@ OAuth callback:
 Meta webhook:
 `https://lakgfnhuucajpmcbaioz.supabase.co/functions/v1/integrations-meta-webhook`
 
-Set the Meta webhook verify token to the exact value stored in `META_WEBHOOK_VERIFY_TOKEN`; subscribe only to the product fields needed by the enabled feature.
+Set the Meta webhook verify token to the exact value stored in `META_WEBHOOK_VERIFY_TOKEN`. In the Meta App Dashboard, subscribe the `whatsapp_business_account` object to `messages`; subscribe Page and Instagram objects to only the message fields needed. The endpoint verifies HMAC signatures and records IDs only; no inbox or outbound send feature is enabled.
 
 ## Release checks still required
 1. Configure secrets and provider apps; do not send secret values in chat.
