@@ -4,7 +4,21 @@ const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:c
 function key(){const l=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(l)return{v:l,legacy:true};const x=Deno.env.get("SUPABASE_SECRET_KEYS");if(x){try{return{v:JSON.parse(x).default,legacy:false}}catch{}}throw new Error("server_key_missing")}
 function h(){const k=key();return{apikey:k.v,...(k.legacy?{Authorization:`Bearer ${k.v}`}:{}),"Content-Type":"application/json"}}
 async function rest(p:string,i:RequestInit={}){return fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/${p}`,{...i,headers:{...h(),...(i.headers??{})}})}
-async function crypt(value:string,mode:"encrypt"|"decrypt",ivText?:string){const raw=Deno.env.get("INTEGRATION_TOKEN_ENCRYPTION_KEY");if(!raw)throw new Error("encryption_key_missing");const bytes=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));if(bytes.length!==32)throw new Error("encryption_key_invalid");const k=await crypto.subtle.importKey("raw",bytes,"AES-GCM",false,[mode]);if(mode==="encrypt"){const iv=crypto.getRandomValues(new Uint8Array(12));const out=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(value));return{ciphertext:btoa(String.fromCharCode(...new Uint8Array(out))),iv:btoa(String.fromCharCode(...iv))}}const out=await crypto.subtle.decrypt({name:"AES-GCM",iv:Uint8Array.from(atob(ivText!),x=>x.charCodeAt(0))},k,Uint8Array.from(atob(value),x=>x.charCodeAt(0)));return new TextDecoder().decode(out)}
+type EncryptedToken={ciphertext:string;iv:string};
+async function crypt(value:string,mode:"encrypt"):Promise<EncryptedToken>;
+async function crypt(value:string,mode:"decrypt",ivText:string):Promise<string>;
+async function crypt(value:string,mode:"encrypt"|"decrypt",ivText?:string):Promise<EncryptedToken|string>{
+ const raw=Deno.env.get("INTEGRATION_TOKEN_ENCRYPTION_KEY");if(!raw)throw new Error("encryption_key_missing");
+ const bytes=Uint8Array.from(atob(raw),x=>x.charCodeAt(0));if(bytes.length!==32)throw new Error("encryption_key_invalid");
+ const k=await crypto.subtle.importKey("raw",bytes,"AES-GCM",false,[mode]);
+ if(mode==="encrypt"){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const out=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(value));
+  return{ciphertext:btoa(String.fromCharCode(...new Uint8Array(out))),iv:btoa(String.fromCharCode(...iv))};
+ }
+ const out=await crypto.subtle.decrypt({name:"AES-GCM",iv:Uint8Array.from(atob(ivText!),x=>x.charCodeAt(0))},k,Uint8Array.from(atob(value),x=>x.charCodeAt(0)));
+ return new TextDecoder().decode(out);
+}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  try{
@@ -25,7 +39,7 @@ Deno.serve(async req=>{
   }else{
     return json({error:"meta_token_refresh_not_supported_reconnect_required"},409);
   }
-  const encA=await crypt(access,"encrypt") as {ciphertext:string,iv:string};const encR=refresh?await crypt(refresh,"encrypt") as {ciphertext:string,iv:string}:null;
+  const encA=await crypt(access,"encrypt");const encR=refresh?await crypt(refresh,"encrypt"):null;
   const up=await rest(`integration_credentials?business_id=eq.${businessId}&provider=eq.${provider}`,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({encrypted_access_token:encA.ciphertext,access_token_iv:encA.iv,encrypted_refresh_token:encR?.ciphertext??null,refresh_token_iv:encR?.iv??null,token_expires_at:expires,updated_at:new Date().toISOString()})});
   if(!up.ok)return json({error:"credential_update_failed"},500);
   return json({ok:true,provider,token_expires_at:expires,refreshed:true});
