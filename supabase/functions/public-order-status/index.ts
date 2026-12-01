@@ -39,6 +39,11 @@ Deno.serve(async (req: Request) => {
     created_at: data.created_at,
     payment_status: payment?.status || "unpaid",
     payment_method: payment?.method || null,
-    paid_at: payment?.paid_at || null,\n    delivery_status: data.delivery_status,\n    courier_name: data.courier_name || null,\n    tracking_code: data.tracking_code || null,\n    dispatched_at: data.dispatched_at || null,\n    delivered_at: data.delivered_at || null,
+    paid_at: payment?.paid_at || null,
+    delivery_status: data.delivery_status,
+    courier_name: data.courier_name || null,
+    tracking_code: data.tracking_code || null,
+    dispatched_at: data.dispatched_at || null,
+    delivered_at: data.delivered_at || null,
   });
 });
