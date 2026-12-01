@@ -78,3 +78,7 @@ The Expenses workspace records dated business spending by category, payment meth
 
 ## Product cost and profit tracking
 Products now support an optional unit purchase cost; blank means unknown, not free. New manually created and storefront order lines save a unit-cost snapshot so later price changes do not rewrite historical cost data. Reports calculate captured product costs, known-cost gross profit and a known-cost result after recorded expenses. Existing historical order lines created before this feature have no cost snapshot and are excluded from captured costs; products without an entered cost remain unknown and are excluded from cost totals. These figures are management estimates, not formal accounting statements.
+
+
+## Customer insights and mobile dashboard
+Customer profiles show order history, total order count, last order date and verified spend linked to that customer's orders. Reports include repeat-customer counts and the highest verified customer spend for the selected period. Customer spend is based on provider-verified payment records only. The dashboard also highlights how many products are at or below their low-stock threshold. These features are included in the static mobile-friendly app shell.
