@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const slug = new URLSearchParams(location.search).get("shop") || "";
   const cart = new Map();
+  const cartKey = "omnibiz-cart:" + slug;
   const config = window.OMNIBIZ_SUPABASE_CONFIG || {};
   const base = (config.url || "").replace(/\/$/, "");
   let currency = "NGN", products = [], store = {};
@@ -12,6 +13,8 @@
 
   if (!slug) { status("This store link is incomplete."); return; }
   if (!base || !config.anonKey) { status("Store connection is not configured."); return; }
+
+  function saveCart() { try { localStorage.setItem(cartKey, JSON.stringify([...cart])); } catch (_) {} }
 
   function subtotal() {
     return [...cart].reduce((sum, [id, qty]) => {
@@ -58,6 +61,7 @@
     const qty = (cart.get(id) || 0) + delta;
     if (qty <= 0) cart.delete(id);
     else if (qty <= 20 && qty <= product.stock) cart.set(id, qty);
+    saveCart();
     renderCart();
   }
 
@@ -66,10 +70,15 @@
     const category = $("categoryFilter").value;
     const grid = $("productGrid");
     grid.replaceChildren();
-    const list = products.filter(product =>
+    let list = products.filter(product =>
       (!category || product.category === category) &&
       (!term || (product.name + " " + product.description + " " + product.category).toLowerCase().includes(term))
     );
+    const sort = $("sortProducts")?.value || "featured";
+    if (sort === "price-low") list.sort((a,b) => a.price - b.price);
+    if (sort === "price-high") list.sort((a,b) => b.price - a.price);
+    if (sort === "rating") list.sort((a,b) => (b.average_rating || 0) - (a.average_rating || 0) || b.review_count - a.review_count);
+    if (sort === "reviews") list.sort((a,b) => b.review_count - a.review_count || (b.average_rating || 0) - (a.average_rating || 0));
     if (!list.length) {
       const empty = document.createElement("div");
       empty.className = "store-empty";
@@ -142,6 +151,14 @@
         $("categoryFilter").append(option);
       }
       $("storePhone").textContent = store.contact_phone ? "Contact: " + store.contact_phone : "";
+      try {
+        const saved = JSON.parse(localStorage.getItem(cartKey) || "[]");
+        for (const [id, qty] of saved) {
+          const product = products.find(item => item.id === id);
+          const safeQty = Math.min(20, Number(qty) || 0, Number(product?.stock) || 0);
+          if (product && safeQty > 0) cart.set(id, safeQty);
+        }
+      } catch (_) {}
       renderProducts(); renderCart();
       status("Store is open. Browse, search or filter products.");
     } catch (error) {
@@ -151,6 +168,7 @@
 
   $("productSearch").addEventListener("input", renderProducts);
   $("categoryFilter").addEventListener("change", renderProducts);
+  $("sortProducts")?.addEventListener("change", renderProducts);
   $("applyDiscount").addEventListener("click", () => {
     $("discountNote").textContent = $("discountCode").value.trim()
       ? "Discount will be validated securely at checkout." : "Enter a discount code.";
@@ -181,6 +199,7 @@
       if (!response.ok) throw new Error(data.error || "Could not create order.");
       status("Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.");
       cart.clear();
+      saveCart();
       renderCart();
       button.textContent = "Order placed";
     } catch (error) {
