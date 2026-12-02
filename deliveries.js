@@ -7,9 +7,7 @@
  async function load(){try{
   const ctx=await OmniBizCloud.requireContext();window.__deliveryContext=ctx;mode.textContent="● Connected to "+ctx.business.name;
   const {data,error}=await ctx.client.from("orders").select("id,reference,status,total,delivery_status,delivery_address,delivery_note,courier_name,tracking_code,dispatched_at,delivered_at,customer_confirmed_at,created_at,customers(name,phone,email)").eq("business_id",ctx.business.id).neq("delivery_status","not_required").order("created_at",{ascending:false});
-  if(error)throw error;list.replaceChildren();
-  if(!data?.length){list.append(el("div","delivery-empty","No delivery orders yet. Add a delivery address during online checkout to create a delivery record."));return}
-  data.forEach(order=>renderCard(ctx,order));
+  if(error)throw error;allOrders=data||[];renderOrders(ctx);
  }catch(e){mode.textContent=e.message;list.replaceChildren(el("div","delivery-empty","Could not load deliveries. Please sign in and try again."))}}
  function renderOrders(ctx){list.replaceChildren();const filtered=allOrders.filter(o=>activeFilter==="all"||(activeFilter==="successful"?!!o.customer_confirmed_at:!o.customer_confirmed_at));if(!filtered.length){list.append(el("div","delivery-empty",activeFilter==="successful"?"No customer-confirmed successful orders yet.":"No pending confirmation orders."));return}filtered.forEach(order=>renderCard(ctx,order))}\n $("deliveryFilters")?.addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;activeFilter=b.dataset.filter;document.querySelectorAll("#deliveryFilters button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderOrders(window.__deliveryContext)});\n function renderCard(ctx,o){
   const card=el("article","delivery-card"),head=el("div","delivery-head"),title=el("div");
