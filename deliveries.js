@@ -1,21 +1,21 @@
 (() => {
- const $=id=>document.getElementById(id),list=$("deliveryList"),mode=$("deliveryMode");
+ const $=id=>document.getElementById(id),list=$("deliveryList"),mode=$("deliveryMode");\n let allOrders=[],activeFilter="all";
  const statuses=[["pending","Pending"],["preparing","Preparing"],["dispatched","Dispatched"],["delivered","Delivered"],["failed","Delivery failed"],["returned","Returned"],["not_required","Not required"]];
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(n)||0);
  const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x};
  function field(label,value,type="text",wide=false){const wrap=el("label",wide?"wide":"",label),input=type==="textarea"?el("textarea"):el("input");if(type!=="textarea")input.type=type;input.value=value||"";wrap.append(input);return {wrap,input}}
  async function load(){try{
-  const ctx=await OmniBizCloud.requireContext();mode.textContent="● Connected to "+ctx.business.name;
-  const {data,error}=await ctx.client.from("orders").select("id,reference,status,total,delivery_status,delivery_address,delivery_note,courier_name,tracking_code,dispatched_at,delivered_at,created_at,customers(name,phone,email)").eq("business_id",ctx.business.id).neq("delivery_status","not_required").order("created_at",{ascending:false});
+  const ctx=await OmniBizCloud.requireContext();window.__deliveryContext=ctx;mode.textContent="● Connected to "+ctx.business.name;
+  const {data,error}=await ctx.client.from("orders").select("id,reference,status,total,delivery_status,delivery_address,delivery_note,courier_name,tracking_code,dispatched_at,delivered_at,customer_confirmed_at,created_at,customers(name,phone,email)").eq("business_id",ctx.business.id).neq("delivery_status","not_required").order("created_at",{ascending:false});
   if(error)throw error;list.replaceChildren();
   if(!data?.length){list.append(el("div","delivery-empty","No delivery orders yet. Add a delivery address during online checkout to create a delivery record."));return}
   data.forEach(order=>renderCard(ctx,order));
  }catch(e){mode.textContent=e.message;list.replaceChildren(el("div","delivery-empty","Could not load deliveries. Please sign in and try again."))}}
- function renderCard(ctx,o){
+ function renderOrders(ctx){list.replaceChildren();const filtered=allOrders.filter(o=>activeFilter==="all"||(activeFilter==="successful"?!!o.customer_confirmed_at:!o.customer_confirmed_at));if(!filtered.length){list.append(el("div","delivery-empty",activeFilter==="successful"?"No customer-confirmed successful orders yet.":"No pending confirmation orders."));return}filtered.forEach(order=>renderCard(ctx,order))}\n $("deliveryFilters")?.addEventListener("click",e=>{const b=e.target.closest("button[data-filter]");if(!b)return;activeFilter=b.dataset.filter;document.querySelectorAll("#deliveryFilters button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));renderOrders(window.__deliveryContext)});\n function renderCard(ctx,o){
   const card=el("article","delivery-card"),head=el("div","delivery-head"),title=el("div");
   title.append(el("h2",null,o.reference+" · "+(o.customers?.name||"Customer")),el("div","delivery-meta","Order total: "+money(o.total)+" · Order status: "+String(o.status).toUpperCase()));
   title.append(el("div","delivery-meta","Phone: "+(o.customers?.phone||"Not provided")+" · Placed: "+new Date(o.created_at).toLocaleDateString()));
-  head.append(title,el("span","status",String(o.delivery_status||"pending").toUpperCase()));card.append(head);
+  head.append(title,el("span","status",o.customer_confirmed_at?"SUCCESSFUL · CUSTOMER CONFIRMED":String(o.delivery_status||"pending").toUpperCase()));card.append(head);\n  if(o.customer_confirmed_at){const confirmed=el("p","delivery-meta","Customer confirmed receipt: "+new Date(o.customer_confirmed_at).toLocaleString());confirmed.style.color="#067647";confirmed.style.fontWeight="700";card.append(confirmed)}else{card.append(el("p","delivery-meta","Order confirmation: Pending customer confirmation"))}
   const fields=el("div","delivery-fields"),status=el("label",null,"Delivery status"),select=el("select");
   statuses.forEach(([v,l])=>{const op=el("option",null,l);op.value=v;op.selected=(o.delivery_status||"pending")===v;select.append(op)});status.append(select);
   const courier=field("Courier / delivery partner",o.courier_name),tracking=field("Tracking code",o.tracking_code),address=field("Delivery address",o.delivery_address,"text",true),note=field("Delivery note",o.delivery_note,"textarea",true);
