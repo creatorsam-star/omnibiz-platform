@@ -5,7 +5,7 @@
   const cartKey = "omnibiz-cart:" + slug;
   const config = window.OMNIBIZ_SUPABASE_CONFIG || {};
   const base = (config.url || "").replace(/\/$/, "");
-  let currency = "NGN", products = [], store = {};
+  let currency = "NGN", products = [], store = {};\n  const countryNames = new Intl.DisplayNames(["en"], {type:"region"});\n  const countryCodes = "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
   const money = (n, c = currency) => new Intl.NumberFormat("en-NG", {
     style: "currency", currency: c, maximumFractionDigits: 2
   }).format(n);
@@ -143,7 +143,90 @@
     }
   }
 
-  async function load() {
+
+  function setupDeliveryLocation() {
+    const country = $("deliveryCountry"), state = $("deliveryState");
+    country.replaceChildren(new Option("Select country", ""));
+    countryCodes.map(code => [code, countryNames.of(code)]).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([code,name])=>country.add(new Option(name,code)));
+    country.value = "NG";
+    loadStates();
+    country.addEventListener("change", loadStates);
+    state.addEventListener("change", () => loadPopularAreas());
+    $("destinationType").addEventListener("change", () => {
+      $("institutionLabel").hidden = $("destinationType").value === "home";
+      if (!$("institutionLabel").hidden) searchInstitutions("");
+    });
+    $("institutionSearch").addEventListener("input", debounce(() => searchInstitutions($("institutionSearch").value), 650));
+    $("deliveryArea").addEventListener("input", debounce(() => searchAreas($("deliveryArea").value), 650));
+    $("useMyLocation").addEventListener("click", useCurrentLocation);
+  }
+  const nigeriaStates = {
+    "Abia":["Umuahia","Aba","Ohafia"],"Adamawa":["Yola","Mubi","Numan"],"Akwa Ibom":["Uyo","Eket","Ikot Ekpene"],"Anambra":["Awka","Onitsha","Nnewi"],"Bauchi":["Bauchi","Azare","Misau"],"Bayelsa":["Yenagoa","Ogbia","Brass"],"Benue":["Makurdi","Gboko","Otukpo"],"Borno":["Maiduguri","Biu","Bama"],"Cross River":["Calabar","Ikom","Ogoja"],"Delta":["Asaba","Warri","Sapele","Ughelli"],"Ebonyi":["Abakaliki","Afikpo","Onueke"],"Edo":["Benin City","Auchi","Ekpoma"],"Ekiti":["Ado-Ekiti","Ikere-Ekiti","Iworoko"],"Enugu":["Enugu","Nsukka","Agbani"],"FCT":["Abuja","Gwagwalada","Kubwa","Bwari","Lugbe","Karu","Nyanya","Garki","Wuse"],"Gombe":["Gombe","Kumo","Deba"],"Imo":["Owerri","Orlu","Okigwe"],"Jigawa":["Dutse","Hadejia","Kazaure"],"Kaduna":["Kaduna","Zaria","Kafanchan"],"Kano":["Kano","Wudil","Gwarzo"],"Katsina":["Katsina","Funtua","Daura"],"Kebbi":["Birnin Kebbi","Argungu","Yauri"],"Kogi":["Lokoja","Okene","Idah"],"Kwara":["Ilorin","Offa","Jebba"],"Lagos":["Ikeja","Lekki","Victoria Island","Ikorodu","Surulere","Yaba","Ajah","Epe","Badagry"],"Nasarawa":["Lafia","Keffi","Karu"],"Niger":["Minna","Suleja","Bida"],"Ogun":["Abeokuta","Ijebu-Ode","Sagamu","Ota"],"Ondo":["Akure","Ondo","Owo"],"Osun":["Osogbo","Ile-Ife","Ilesa","Ede","Ikirun"],"Oyo":["Ibadan","Ogbomoso","Oyo","Iseyin"],"Plateau":["Jos","Bukuru","Pankshin"],"Rivers":["Port Harcourt","Obio-Akpor","Bonny","Eleme"],"Sokoto":["Sokoto","Tambuwal","Gwadabawa"],"Taraba":["Jalingo","Wukari","Bali"],"Yobe":["Damaturu","Potiskum","Gashua"],"Zamfara":["Gusau","Kaura Namoda","Talata Mafara"]
+  };
+  async function loadStates() {
+    const state=$("deliveryState"), code=$("deliveryCountry").value;
+    state.disabled=true;state.replaceChildren(new Option("Loading states…",""));
+    let names = code==="NG" ? Object.keys(nigeriaStates) : [];
+    if(code && code!=="NG") {
+      try {
+        const r=await fetch("https://countriesnow.space/api/v0.1/countries/states",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({iso2:code})});
+        const d=await r.json();names=(d.data?.states||[]).map(x=>x.name).filter(Boolean);
+      } catch(_) {}
+    }
+    state.replaceChildren(new Option(names.length?"Select state / province":"Type state / province in the area field",""));
+    names.sort().forEach(n=>state.add(new Option(n,n)));
+    state.disabled=!names.length;
+    loadPopularAreas();
+  }
+  function loadPopularAreas() {
+    const list=$("deliveryAreaOptions");list.replaceChildren();
+    (nigeriaStates[$("deliveryState").value]||[]).forEach(a=>list.append(new Option(a,a)));
+    searchAreas("");
+  }
+  function debounce(fn,ms){let timer;return(...args)=>{clearTimeout(timer);timer=setTimeout(()=>fn(...args),ms)}}
+  async function nominatimSearch(q,kind) {
+    const country=$("deliveryCountry").value, state=$("deliveryState").value, area=$("deliveryArea").value;
+    const countryName=countryNames.of(country||"");
+    const query=[q,kind==="institution"?(kind==="institution"?"university college school":""): "",area,state,countryName].filter(Boolean).join(", ");
+    const url="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&q="+encodeURIComponent(query);
+    const r=await fetch(url,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error("Location search unavailable");
+    return await r.json();
+  }
+  async function searchAreas(q) {
+    if(q.trim().length<2)return;
+    try{const results=await nominatimSearch(q,"area"),list=$("deliveryAreaOptions");list.replaceChildren();results.forEach(x=>{const label=x.name||x.display_name.split(",")[0];list.append(new Option(label,label))})}catch(_){}
+  }
+  async function searchInstitutions(q) {
+    if(q.trim().length<2)return;
+    try{const results=await nominatimSearch(q,"institution"),list=$("institutionOptions");list.replaceChildren();results.forEach(x=>{const label=x.name||x.display_name.split(",")[0];list.append(new Option(label,label))})}catch(_){}
+  }
+  async function useCurrentLocation() {
+    const note=$("locationStatus");
+    if(!navigator.geolocation){note.textContent="Location is not supported on this device.";return}
+    note.textContent="Requesting location permission…";
+    navigator.geolocation.getCurrentPosition(async pos=>{
+      try{
+        const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+pos.coords.latitude+"&lon="+pos.coords.longitude);
+        if(!r.ok)throw new Error();
+        const d=await r.json(),a=d.address||{};
+        const countryEntry=countryCodes.find(c=>countryNames.of(c).toLowerCase()===String(a.country||"").toLowerCase());
+        if(countryEntry){$("deliveryCountry").value=countryEntry;await loadStates()}
+        const stateName=a.state||a.region||a.province||"";
+        const match=[...$("deliveryState").options].find(o=>o.value.toLowerCase()===stateName.toLowerCase());
+        if(match)$("deliveryState").value=match.value;
+        $("deliveryArea").value=a.suburb||a.city_district||a.town||a.city||a.village||"";
+        $("deliveryAddress").value=[a.house_number,a.road,a.neighbourhood].filter(Boolean).join(", ");
+        note.textContent="Location found. Please confirm the details.";
+      }catch(_){note.textContent="Could not identify the address. Please enter it manually."}
+    },err=>{note.textContent=err.code===1?"Location permission was denied. Enter your address manually.":"Could not get your location. Enter it manually."},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  }
+  function buildDeliveryAddress() {
+    const country=$("deliveryCountry"),state=$("deliveryState"),type=$("destinationType").value;
+    const parts=[$("deliveryAddress").value.trim(),$("deliveryArea").value.trim(),state.value||"",country.selectedOptions[0]?.textContent||""];
+    if(type!=="home")parts.push(type.toUpperCase()+": "+$("institutionSearch").value.trim());
+    return parts.filter(Boolean).join(", ").slice(0,500);
+  }
+\n  async function load() {
     try {
       const response = await fetch(base + "/functions/v1/public-storefront?slug=" + encodeURIComponent(slug), {
         headers: { apikey: config.anonKey }
@@ -164,7 +247,7 @@
         option.value = value; option.textContent = value;
         $("categoryFilter").append(option);
       }
-      $("storePhone").textContent = store.contact_phone ? "Contact: " + store.contact_phone : "";
+      $("storePhone").textContent = store.contact_phone ? "Contact: " + store.contact_phone : "";\n      setupDeliveryLocation();
       try {
         const saved = JSON.parse(localStorage.getItem(cartKey) || "[]");
         for (const [id, qty] of saved) {
@@ -199,7 +282,7 @@
         name: $("buyerName").value.trim(),
         email: $("buyerEmail").value.trim(),
         phone: $("buyerPhone").value.trim(),
-        delivery_address: $("deliveryAddress").value.trim(),
+        delivery_address: buildDeliveryAddress(),
         website: $("websiteField").value,
         discount_code: $("discountCode").value.trim(),
         items: [...cart].map(([product_id, quantity]) => ({ product_id, quantity }))
