@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#635bff"/>
-<path d="M112 170h288v58H112zm0 92h190v58H112zm0 92h240v58H112z" fill="#fff"/>
-<circle cx="366" cy="291" r="42" fill="#b8f3dd"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bag" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a99cff"/><stop offset=".5" stop-color="#635bff"/><stop offset="1" stop-color="#272d91"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#090f32" flood-opacity=".5"/></filter></defs><rect width="512" height="512" rx="112" fill="#111b38"/><circle cx="256" cy="256" r="202" fill="#fff" opacity=".04"/><g filter="url(#s)"><path d="M163 186c0-55 41-98 93-98s93 43 93 98" fill="none" stroke="#e4e2ff" stroke-width="25" stroke-linecap="round"/><path d="M112 180h288l-22 245c-2 22-19 38-41 38H175c-22 0-39-16-41-38z" fill="url(#bag)"/><path d="M196 284c0-34 27-61 60-61s60 27 60 61-27 61-60 61-60-27-60-61z" fill="#fff"/><path d="M226 284c0-17 13-30 30-30s30 13 30 30-13 30-30 30-30-13-30-30z" fill="#635bff"/><path d="M331 355c22-5 42 9 47 30 4 18-7 37-25 43-19 6-39-4-46-22-7-19 4-43 24-51z" fill="#ff9b42"/></g></svg>
