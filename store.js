@@ -169,7 +169,7 @@
     let names = code==="NG" ? Object.keys(nigeriaStates) : [];
     if(code && code!=="NG") {
       try {
-        const r=await fetch("https://countriesnow.space/api/v0.1/countries/states",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({iso2:code})});
+        const r=await fetch("https://countriesnow.space/api/v0.1/countries/states",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({country:countryNames.of(code)})});
         const d=await r.json();names=(d.data?.states||[]).map(x=>x.name).filter(Boolean);
       } catch(_) {}
     }
