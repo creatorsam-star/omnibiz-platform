@@ -7,7 +7,7 @@
     splash.id = "omnibizSplash";
     splash.setAttribute("role", "status");
     splash.setAttribute("aria-label", "OmniBiz is starting");
-    splash.innerHTML = '<div class="splash-orbit"><div class="splash-ring"></div><div class="splash-core"><img src="icons/omnibiz.svg" alt=""></div><span class="splash-app" aria-hidden="true">WA</span><span class="splash-app" aria-hidden="true">♪</span><span class="splash-app" aria-hidden="true">◎</span><span class="splash-app" aria-hidden="true">f</span><span class="splash-app" aria-hidden="true">S</span><span class="splash-app" aria-hidden="true">G</span><span class="splash-app" aria-hidden="true">✦</span><span class="splash-app" aria-hidden="true">in</span></div>';
+    splash.innerHTML = '<div class="splash-orbit"><div class="splash-ring"></div><div class="splash-core"><img src="icons/omnibiz.svg" alt=""></div><span class="splash-app" aria-hidden="true">WA</span><span class="splash-app" aria-hidden="true">♪</span><span class="splash-app" aria-hidden="true">◎</span><span class="splash-app" aria-hidden="true">f</span><span class="splash-app" aria-hidden="true">S</span><span class="splash-app" aria-hidden="true">G</span><span class="splash-app" aria-hidden="true">$</span><span class="splash-app" aria-hidden="true">D</span></div>';
     document.body.append(splash);
     window.setTimeout(() => {
       splash.classList.add("is-leaving");
