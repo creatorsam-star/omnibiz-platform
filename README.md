@@ -176,3 +176,8 @@ The public storefront displays up to two recent written reviews per product, alo
 ## Customer self-service support
 
 Customers signed into the magic-link customer portal can now open support requests against a business linked to their verified email and reply to their existing requests. Staff can choose whether each reply is customer-visible or an internal note; the portal only returns customer-visible messages. Customer requests are associated with the existing customer profile and authenticated customer account. The customer portal Edge Function performs ownership checks server-side, and customer access to support tables is not granted through the browser Data API.
+
+
+## Marketplace homepage
+
+The public homepage is a mobile-first, multi-seller product discovery page. It loads published products from enabled OmniBiz storefronts through the `public-marketplace` Supabase Edge Function. Buyers can search product names, descriptions, categories and seller names, filter by category, sort by price, and open the seller's storefront to complete checkout.
