@@ -88,6 +88,9 @@
       (!category || product.category === category) &&
       (!term || (product.name + " " + product.description + " " + product.category).toLowerCase().includes(term))
     );
+    const count=$("productResultCount");
+    if(count){const total=products.length;count.textContent=term||category?`${list.length} of ${total} products found`:`Showing ${total} products`;}
+    const clear=$("clearProductSearch");if(clear)clear.disabled=!term&&!category;
     const sort = $("sortProducts")?.value || "featured";
     if (sort === "price-low") list.sort((a,b) => a.price - b.price);
     if (sort === "price-high") list.sort((a,b) => b.price - a.price);
@@ -270,6 +273,7 @@
   }
 
   $("productSearch").addEventListener("input", renderProducts);
+  $("clearProductSearch")?.addEventListener("click",()=>{$("productSearch").value="";$("categoryFilter").value="";renderProducts();$("productSearch").focus();});
   $("categoryFilter").addEventListener("change", renderProducts);
   $("sortProducts")?.addEventListener("change", renderProducts);
   $("applyDiscount").addEventListener("click", () => {
