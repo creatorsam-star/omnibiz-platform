@@ -76,7 +76,7 @@
     }
     localStorage.removeItem("omnibiz-pending-business-name");
     localStorage.removeItem("omnibiz-pending-next");
-    window.location.href = "dashboard.html";
+    window.location.href = "index.html";
     return true;
   }
 
