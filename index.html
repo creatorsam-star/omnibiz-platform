@@ -4,84 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101b35">
-  <title>OmniBiz — Business, simplified</title>
+  <meta name="description" content="Discover products from independent businesses on OmniBiz. Search, browse and shop online.">
+  <title>OmniBiz — Discover and shop</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="marketplace.css">
   <link rel="stylesheet" href="splash.css">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/omnibiz.svg" type="image/svg+xml">
 </head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="#">OmniBiz</a>
-    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-controls="mainNav" aria-expanded="false">☰</button>
-    <nav id="mainNav">
-      <a href="#features">Features</a>
-      <a href="dashboard.html">Dashboard</a>
+<body class="marketplace-page">
+  <div class="market-topline">Discover products from independent businesses on OmniBiz</div>
+  <header class="market-header">
+    <a class="market-brand" href="index.html" aria-label="OmniBiz home">OmniBiz<span>.</span></a>
+    <form class="market-search" id="marketSearchForm" role="search">
+      <input id="marketSearch" type="search" placeholder="Search for products, brands and categories..." aria-label="Search products" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <nav class="market-actions" aria-label="Main navigation">
       <a href="auth.html">Sign in</a>
-      <a href="setup.html">Connect Supabase</a>
-      <a href="products.html">Products</a>
-      <a href="orders.html">Orders</a>
-      <a href="customers.html">Customers</a>
-      <a href="payments.html">Payments</a>
-      <a href="#how">How it works</a>
-      <a class="button button-small" href="dashboard.html">Open dashboard</a>
+      <a href="auth.html?mode=signup" class="market-sell">Sell on OmniBiz</a>
     </nav>
   </header>
 
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <span class="eyebrow">YOUR BUSINESS, IN ONE PLACE</span>
-        <h1>Run your business.<br><span>Without the chaos.</span></h1>
-        <p>Manage products, orders, customers and payments from one simple workspace built for growing businesses.</p>
-        <a class="button" href="dashboard.html">Explore OmniBiz</a>
-        <a class="button button-small" href="auth.html">Create free account</a>
-        <p class="note">Create a free account to open your cloud business workspace. Demo mode is also available.</p>
+  <main class="market-main">
+    <div class="market-mobile-search">
+      <form class="market-search" id="marketSearchFormMobile" role="search">
+        <input id="marketSearchMobile" type="search" placeholder="What are you looking for?" aria-label="Search products">
+        <button type="submit">Search</button>
+      </form>
+    </div>
+    <section class="market-hero">
+      <div>
+        <span class="market-kicker">OMNIBIZ MARKETPLACE</span>
+        <h1>Find what you need.<br><span>Shop from local businesses.</span></h1>
+        <p>Explore products from sellers in one place. Search, compare and order directly from each seller's store.</p>
+        <a href="#allProducts" class="market-hero-button">Explore products <span>→</span></a>
       </div>
-      <div class="preview-card" aria-label="Dashboard preview">
-        <div class="preview-head"><strong>Business overview</strong><span class="status">● Demo</span></div>
-        <div class="metric-grid">
-          <div class="metric"><small>Orders</small><strong>24</strong><span>This month</span></div>
-          <div class="metric"><small>Products</small><strong>18</strong><span>In catalogue</span></div>
-          <div class="metric"><small>Customers</small><strong>86</strong><span>Demo data</span></div>
-          <div class="metric"><small>Revenue</small><strong>₦0</strong><span>Not connected</span></div>
-        </div>
-        <div class="preview-foot">Your business snapshot at a glance</div>
-      </div>
+      <div class="market-hero-art" aria-hidden="true"><div class="market-orbit orbit-one"></div><div class="market-orbit orbit-two"></div><div class="market-bag">O</div><span class="float-card float-one">🛍️</span><span class="float-card float-two">📦</span><span class="float-card float-three">✨</span></div>
     </section>
 
-    <section class="section" id="features">
-      <span class="eyebrow">ONE WORKSPACE</span>
-      <h2>Everything organised.</h2>
-      <div class="feature-grid">
-        <article><b>01</b><h3>Products</h3><p>Keep your products and stock information organised.</p></article>
-        <article><b>02</b><h3>Orders</h3><p>Track customer orders and their progress.</p></article>
-        <article><b>03</b><h3>Customers</h3><p>Keep customer details together in one place.</p></article>
-        <article><b>04</b><h3>Payments</h3><p>Prepare for card and bank-transfer payment integrations.</p></article>
+    <section class="market-categories">
+      <div class="market-section-title"><div><span class="market-kicker">BROWSE BY INTEREST</span><h2>Shop by category</h2></div></div>
+      <div id="marketCategories" class="market-category-list"><button class="category-chip active" data-category="">All products</button></div>
+    </section>
+
+    <section class="market-products-section" id="allProducts">
+      <div class="market-section-title">
+        <div><span class="market-kicker">THE MARKETPLACE</span><h2>Discover products</h2><p id="marketResultCount">Loading products…</p></div>
+        <select id="marketSort" aria-label="Sort products"><option value="latest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select>
       </div>
+      <div id="marketStatus" class="market-status" role="status" aria-live="polite">Loading products from OmniBiz sellers…</div>
+      <div id="marketGrid" class="market-grid" aria-live="polite"></div>
     </section>
-
-    <section class="section callout" id="how">
-      <span class="eyebrow">START SIMPLE</span>
-      <h2>Build your business workflow step by step.</h2>
-      <p>Accounts, cloud database foundations, product and stock management, orders, customer records and payment bookkeeping are implemented. Live payment collection and external integrations are still being developed.</p>
-      <a class="button" href="#dashboard" id="demoButton">View the preview</a>
-    </section>
-
-    <section class="section" id="dashboard">
-      <span class="eyebrow">THE ROADMAP</span>
-      <h2>What we're building next</h2>
-      <ol class="roadmap">
-        <li><strong>Foundation</strong><span>Responsive website and navigation</span></li>
-        <li><strong>Business tools</strong><span>Products, orders and customers</span></li>
-        <li><strong>Secure data</strong><span>Accounts, cloud database and access policies</span></li>
-        <li><strong>Payments</strong><span>Verified card and bank-transfer gateway integration</span></li>
-      </ol>
-    </section>
+    <section class="market-seller-banner"><div><span class="market-kicker">GROW YOUR BUSINESS</span><h2>Have products to sell?</h2><p>Open your OmniBiz business workspace and bring your products online.</p></div><a href="auth.html?mode=signup">Start selling <span>→</span></a></section>
   </main>
-
-  <footer><strong>OmniBiz</strong><span>Business, simplified.</span><small>Early development preview · 2026</small></footer>
-  <script src="app.js"></script>
+  <footer class="market-footer"><a class="market-brand" href="index.html">OmniBiz<span>.</span></a><span>Discover. Shop. Grow.</span><a href="dashboard.html">Business dashboard</a></footer>
+  <script src="supabase-config.js"></script>
+  <script src="marketplace.js"></script>
   <script src="mobile-shell.js"></script>
 </body>
 </html>
