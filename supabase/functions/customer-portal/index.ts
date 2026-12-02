@@ -141,7 +141,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: order, error: orderError } = await admin.from("orders")
-      .select("id,business_id,customer_id,customers!inner(id,email),order_items!inner(id,product_id,item_name)")
+      .select("id,business_id,customer_id,status,customers!inner(id,email),order_items!inner(id,product_id,item_name)")
       .eq("id", order_id)
       .eq("order_items.id", order_item_id)
       .ilike("customers.email", emailPattern)
@@ -150,15 +150,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "This order does not belong to your account" }, 403);
     }
 
-    const { data: paid, error: paymentError } = await admin.from("payment_records")
-      .select("id")
-      .eq("order_id", order.id)
-      .eq("business_id", order.business_id)
-      .eq("status", "verified")
-      .limit(1);
-    if (paymentError) return reply({ error: "Could not verify payment status" }, 500);
-    if (!paid?.length) {
-      return reply({ error: "Reviews are available after payment is verified" }, 403);
+    if (!["completed", "successful"].includes(String(order.status || "").toLowerCase())) {
+      return reply({ error: "You can review this product after confirming that your order was delivered." }, 403);
     }
 
     const item = (order.order_items || []).find((x: any) => x.id === order_item_id);
