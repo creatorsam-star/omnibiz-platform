@@ -1,5 +1,20 @@
 /* OmniBiz Stage 3 mobile/PWA shell. Safe to include on every page. */
 (() => {
+
+  // Three-second branded launch animation with partner integrations orbiting the app icon.
+  if (!document.getElementById("omnibizSplash")) {
+    const splash = document.createElement("div");
+    splash.id = "omnibizSplash";
+    splash.setAttribute("role", "status");
+    splash.setAttribute("aria-label", "OmniBiz is starting");
+    splash.innerHTML = '<div class="splash-orbit"><div class="splash-ring"></div><div class="splash-core"><img src="icons/omnibiz.svg" alt=""></div><span class="splash-app" aria-hidden="true">WA</span><span class="splash-app" aria-hidden="true">♪</span><span class="splash-app" aria-hidden="true">◎</span><span class="splash-app" aria-hidden="true">f</span><span class="splash-app" aria-hidden="true">S</span><span class="splash-app" aria-hidden="true">G</span><span class="splash-app" aria-hidden="true">✦</span><span class="splash-app" aria-hidden="true">in</span></div>';
+    document.body.append(splash);
+    window.setTimeout(() => {
+      splash.classList.add("is-leaving");
+      window.setTimeout(() => splash.remove(), 400);
+    }, 3000);
+  }
+
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./service-worker.js").catch(() => {});
