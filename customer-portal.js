@@ -198,15 +198,15 @@
         if (!(account.orders || []).length) section.append(el("p", null, "No orders yet."));
         for (const order of account.orders || []) {
           const box = el("article", "portal-order");
-          const paid = (order.payments || []).some(p => p.status === "verified");
+          const received = ["completed", "successful"].includes(String(order.status || "").toLowerCase());
           box.append(
             el("strong", null, order.reference + " · " + money(order.total, account.business?.currency || "NGN")),
             el("small", null, new Date(order.created_at).toLocaleString() + " · " +
-              order.status.toUpperCase() + " · " + (paid ? "Payment verified" : "Payment pending"))
+              order.status.toUpperCase() + " · " + (received ? "Delivered — eligible to review" : "Review available after delivery confirmation"))
           );
           for (const item of order.order_items || []) {
             box.append(el("p", null, item.item_name + " × " + item.quantity));
-            if (paid) addReviewForm(box, order, item, session);
+            if (received) addReviewForm(box, order, item, session);
           }
           section.append(box);
         }
