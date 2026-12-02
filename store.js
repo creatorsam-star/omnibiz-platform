@@ -48,7 +48,19 @@
       plus.disabled = qty >= 20 || qty >= product.stock;
       plus.onclick = () => change(id, 1);
       controls.append(minus, count, plus);
-      row.append(left, controls);
+      const right = document.createElement("div");
+      right.style.textAlign = "right";
+      const lineTotal = document.createElement("div");
+      lineTotal.className = "cart-line-total";
+      lineTotal.textContent = money(product.price * qty);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "cart-remove";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", "Remove " + product.name + " from cart");
+      remove.onclick = () => { cart.delete(id); saveCart(); renderCart(); };
+      right.append(lineTotal, remove);
+      row.append(left, controls, right);
       box.append(row);
     }
     if (!cart.size) box.textContent = "Your cart is empty.";
@@ -104,8 +116,10 @@
       const rating = document.createElement("div");
       rating.className = "store-stock";
       rating.textContent = product.review_count
-        ? product.average_rating + " / 5 · " + product.review_count + " verified review" + (product.review_count === 1 ? "" : "s")
-        : "No reviews yet";
+        ? "★".repeat(Math.round(product.average_rating || 0)) + "☆".repeat(5 - Math.round(product.average_rating || 0)) +
+          " " + product.average_rating + " / 5 · " + product.review_count + " verified review" + (product.review_count === 1 ? "" : "s")
+        : "☆☆☆☆☆ · No reviews yet";
+      rating.classList.add("store-rating-stars");
       card.append(cat, title, desc, price, rating);
 
       for (const review of (product.recent_reviews || [])) {
