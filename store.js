@@ -179,8 +179,10 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create order.");
-      status("Order " + data.order_reference + " created. Redirecting to secure Paystack checkout…");
-      location.assign(data.authorization_url);
+      status("Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.");
+      cart.clear();
+      renderCart();
+      button.textContent = "Order placed";
     } catch (error) {
       status(error.message || "Checkout could not be started.");
       button.disabled = false; button.textContent = "Try checkout again";
