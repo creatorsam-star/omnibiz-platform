@@ -11,10 +11,15 @@
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError) throw sessionError;
       if (!sessionData.session) return null;
-      const { data: businesses, error } = await client.from("businesses").select("id,name,currency").order("created_at").limit(1);
+      const { data: businesses, error } = await client.from("businesses").select("id,name,currency").order("created_at");
       if (error) throw error;
       if (!businesses || !businesses.length) throw new Error("No business workspace found. Sign out and sign in again, or finish account setup.");
-      return { client, business: businesses[0] };
+
+      // Workspace switching is a convenience only; RLS remains the security boundary.
+      const requestedId = localStorage.getItem("omnibiz-active-business-id");
+      const selected = businesses.find(item => item.id === requestedId) || businesses[0];
+      localStorage.setItem("omnibiz-active-business-id", selected.id);
+      return { client, business: selected };
     })();
     return clientPromise;
   }
