@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { verifyPaystackSignature } from "./signature.ts";
+import { verifyPaystackSignature, verifyLegacyPaystackSignature } from "./signature.ts";
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -46,10 +46,15 @@ Deno.serve(async (req: Request) => {
   const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!signingSecret || !paystackKey || !url || !serviceKey) return reply({ error: "Webhook not configured" }, 503);
+  if (!paystackKey || !url || !serviceKey) return reply({ error: "Webhook not configured" }, 503);
   const raw = await req.text();
   const signature = req.headers.get("Paystack-Signature") || "";
-  if (!await verifyPaystackSignature(raw, signature, signingSecret)) return reply({ error: "Invalid signature" }, 401);
+  const legacySignature = req.headers.get("X-Paystack-Signature") || "";
+  const modernValid = signingSecret
+    ? await verifyPaystackSignature(raw, signature, signingSecret)
+    : false;
+  const legacyValid = await verifyLegacyPaystackSignature(raw, legacySignature, paystackKey);
+  if (!modernValid && !legacyValid) return reply({ error: "Invalid signature" }, 401);
   let event: any;
   try { event = JSON.parse(raw); } catch { return reply({ error: "Invalid payload" }, 400); }
   if (event.event !== "charge.success") return reply({ received: true });
