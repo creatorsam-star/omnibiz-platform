@@ -71,6 +71,38 @@
   bindSearch("marketSearchForm","marketSearch");
   bindSearch("marketSearchFormMobile","marketSearchMobile");
   $("marketSort").addEventListener("change",render);
+
+  async function updateAccountNavigation() {
+    const signIn = $("marketAuthLink");
+    const sell = $("marketSellLink");
+    const workspace = $("marketWorkspaceLink");
+    const signOut = $("marketSignOut");
+    if (!window.supabase || !config.url || !config.anonKey) return;
+    try {
+      const client = window.supabase.createClient(config.url, config.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      const { data } = await client.auth.getSession();
+      const signedIn = Boolean(data.session);
+      signIn.hidden = signedIn;
+      sell.hidden = signedIn;
+      workspace.hidden = !signedIn;
+      signOut.hidden = !signedIn;
+      signOut.addEventListener("click", async () => {
+        signOut.disabled = true;
+        const { error } = await client.auth.signOut();
+        if (error) {
+          signOut.disabled = false;
+          status.textContent = "Could not sign out. Please try again.";
+          return;
+        }
+        window.location.reload();
+      });
+    } catch (error) {
+      console.warn("OmniBiz account navigation:", error);
+    }
+  }
+
   async function load() {
     if (!base || !config.anonKey) { status.textContent = "Marketplace connection is not configured yet."; return; }
     try {
@@ -86,5 +118,6 @@
       console.error("OmniBiz marketplace:", error);
     }
   }
+  updateAccountNavigation();
   load();
 })();
