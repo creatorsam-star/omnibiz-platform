@@ -15,9 +15,9 @@ create table if not exists public.subscription_plans (
 );
 insert into public.subscription_plans(code,name,description,currency,monthly_price_minor,daily_ai_credits,max_team_members,features,is_public,sort_order)
 values
- ('free','Free','A no-cost starter workspace.','NGN',0,5,2,'["Products and orders","Customer records","Basic reports","Five daily AI credits (provisional)"]'::jsonb,true,10),
- ('starter','Starter','Paid plan pricing will be announced before checkout opens.','NGN',null,25,5,'["Everything in Free","Expanded AI allowance","More team members","Advanced business tools"]'::jsonb,true,20),
- ('growth','Growth','Paid plan pricing will be announced before checkout opens.','NGN',null,100,null,'["Everything in Starter","Higher AI allowance","Larger team","Priority business tools"]'::jsonb,true,30)
+ ('free','Free','A no-cost starter workspace.','NGN',0,5,2,'["Products and orders","Customer records","Basic reports","5 daily AI credits"]'::jsonb,true,10),
+ ('starter','Starter','More daily AI credits and a team of up to five members.','NGN',null,25,5,'["Everything in Free","25 daily AI credits","Up to 5 team members"]'::jsonb,true,20),
+ ('growth','Growth','Higher daily AI allowance and no fixed team-member cap.','NGN',null,100,null,'["Everything in Starter","100 daily AI credits","Unlimited team members"]'::jsonb,true,30)
 on conflict(code) do update set name=excluded.name,description=excluded.description,daily_ai_credits=excluded.daily_ai_credits,max_team_members=excluded.max_team_members,features=excluded.features,is_public=excluded.is_public,sort_order=excluded.sort_order,updated_at=now();
 
 create table if not exists public.business_subscriptions (
