@@ -42,7 +42,12 @@ jobs:
           deno check supabase/functions/integrations-whatsapp-assets/index.ts
           deno check supabase/functions/integrations-whatsapp-complete/index.ts
           deno check supabase/functions/integrations-meta-webhook/index.ts
-      - name: Type-check marketplace dispute Edge Functions\n        run: |\n          deno check supabase/functions/open-marketplace-dispute/index.ts\n          deno check supabase/functions/upload-marketplace-dispute-evidence/index.ts\n          deno check supabase/functions/get-marketplace-dispute-evidence/index.ts\n      - name: Test customer portal helpers
+      - name: Type-check marketplace dispute Edge Functions
+        run: |
+          deno check supabase/functions/open-marketplace-dispute/index.ts
+          deno check supabase/functions/upload-marketplace-dispute-evidence/index.ts
+          deno check supabase/functions/get-marketplace-dispute-evidence/index.ts
+      - name: Test customer portal helpers
         run: deno test supabase/functions/customer-portal/helpers_test.ts
       - name: Test Paystack webhook signature verification
         run: deno test supabase/functions/paystack-webhook/signature_test.ts
