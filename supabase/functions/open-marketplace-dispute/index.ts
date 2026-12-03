@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { notifyMarketplaceDispute } from "../_shared/marketplace-dispute-notifications.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async(req:Request)=>{
@@ -30,5 +31,10 @@ Deno.serve(async(req:Request)=>{
   if(/Cancelled orders/i.test(error.message||""))return reply({error:"A cancelled order cannot be disputed."},409);
   return reply({error:"We could not open the dispute. Please retry or contact support."},400);
  }
- return reply({message:"Your dispute has been submitted. OmniBiz support will review the case.",dispute_id:data?.[0]?.dispute_id,status:"open"},201);
+ const disputeId=data?.[0]?.dispute_id;
+ if(disputeId){
+  const {data:event}=await db.from("marketplace_dispute_events").select("id").eq("dispute_id",disputeId).eq("event_type","opened").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(event?.id)await notifyMarketplaceDispute(db,event.id);
+ }
+ return reply({message:"Your dispute has been submitted. OmniBiz support will review the case.",dispute_id:disputeId,status:"open"},201);
 });
