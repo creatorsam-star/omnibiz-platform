@@ -79,3 +79,56 @@ end;
 $$;
 
 revoke all on function public.validate_business_references() from public, anon, authenticated;
+
+
+-- Customer-only delivery confirmation. The raw 256-bit token is returned once
+-- to the buyer at checkout; only its SHA-256 hash is stored in this private table.
+create table if not exists private.order_confirmation_tokens (
+  order_id uuid primary key references public.orders(id) on delete cascade,
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null default (now() + interval '90 days'),
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table private.order_confirmation_tokens enable row level security;
+revoke all on table private.order_confirmation_tokens from public, anon, authenticated;
+grant select, insert, update on table private.order_confirmation_tokens to service_role;
+
+create or replace function public.store_order_confirmation_token(target_order uuid, target_hash text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if target_hash !~ '^[0-9a-f]{64}$' then raise exception 'Invalid confirmation token hash'; end if;
+  insert into private.order_confirmation_tokens(order_id, token_hash) values(target_order, target_hash);
+end;
+$$;
+revoke all on function public.store_order_confirmation_token(uuid,text) from public, anon, authenticated;
+grant execute on function public.store_order_confirmation_token(uuid,text) to service_role;
+
+create or replace function public.confirm_order_delivery_with_token(target_order uuid, target_hash text)
+returns timestamptz language plpgsql security definer set search_path = '' as $$
+declare v_order public.orders%rowtype; v_confirmed_at timestamptz := now();
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'Service role required';
+  end if;
+  if target_hash !~ '^[0-9a-f]{64}$' then raise exception 'Invalid confirmation token'; end if;
+  select * into v_order from public.orders where id = target_order for update;
+  if not found then raise exception 'Order not found'; end if;
+  if v_order.customer_confirmed_at is not null then return v_order.customer_confirmed_at; end if;
+  if v_order.delivery_status <> 'delivered' then raise exception 'Order is not ready for customer confirmation'; end if;
+  update private.order_confirmation_tokens set consumed_at = v_confirmed_at
+    where order_id = target_order and token_hash = target_hash
+      and consumed_at is null and expires_at > v_confirmed_at;
+  if not found then raise exception 'Invalid or expired customer confirmation link'; end if;
+  update public.orders set customer_confirmed_at = v_confirmed_at, status = 'completed' where id = target_order;
+  insert into public.order_activity(business_id,order_id,event_type,description,metadata)
+    values(v_order.business_id,target_order,'other','Customer confirmed successful delivery',
+      jsonb_build_object('confirmed_at',v_confirmed_at,'source','private_customer_confirmation_link'));
+  return v_confirmed_at;
+end;
+$$;
+revoke all on function public.confirm_order_delivery_with_token(uuid,text) from public, anon, authenticated;
+grant execute on function public.confirm_order_delivery_with_token(uuid,text) to service_role;
