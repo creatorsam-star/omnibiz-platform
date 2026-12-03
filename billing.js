@@ -31,9 +31,10 @@ async function start(){
   period.className="billing-muted";period.textContent=p.monthly_price_minor===0?"No subscription fee":p.monthly_price_minor===null?"Monthly price not set":"Per month · paid from wallet";
   (Array.isArray(p.features)?p.features:[]).forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
   button.type="button";
-  const purchasable=p.monthly_price_minor!==null&&Number(p.monthly_price_minor)>0&&p.code!==subscription?.plan_code;
+  const currentPaidActive=Boolean(subscription&&subscription.plan_code!=="free"&&subscription.current_period_end&&new Date(subscription.current_period_end).getTime()>Date.now());
+  const purchasable=p.monthly_price_minor!==null&&Number(p.monthly_price_minor)>0&&p.code!==subscription?.plan_code&&!currentPaidActive;
   button.disabled=!purchasable;
-  button.textContent=p.code===subscription?.plan_code?"Your current plan":purchasable?"Subscribe using wallet":"Coming soon";
+  button.textContent=p.code===subscription?.plan_code?"Your current plan":currentPaidActive?"Available after current plan ends":purchasable?"Subscribe using wallet":"Coming soon";
   if(purchasable)button.addEventListener("click",async()=>{
    button.disabled=true;button.textContent="Processing…";
    try{
