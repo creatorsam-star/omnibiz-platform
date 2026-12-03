@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: { user }, error: userError } = await admin.auth.getUser(auth.slice(7));
-  if (userError || !user?.email) {
+  if (userError || !user?.email || !user.email_confirmed_at) {
     return reply({ error: "Your sign-in link is invalid or expired" }, 401);
   }
 
