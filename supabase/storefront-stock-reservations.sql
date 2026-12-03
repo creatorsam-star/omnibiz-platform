@@ -1,5 +1,5 @@
 -- OmniBiz: atomic inventory reservations for public storefront orders.
--- Stock is reserved at checkout and released automatically after 30 minutes.
+-- Stock is reserved at checkout. Cash-on-delivery reservations remain held until seller action.
 create table if not exists public.stock_reservations (
  id uuid primary key default gen_random_uuid(),
  business_id uuid not null references public.businesses(id) on delete cascade,
