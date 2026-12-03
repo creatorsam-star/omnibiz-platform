@@ -78,6 +78,7 @@
     const signIn = $("marketAuthLink");
     const sell = $("marketSellLink");
     const workspace = $("marketWorkspaceLink");
+    const profile = $("marketProfileLink");
     const signOut = $("marketSignOut");
     if (!window.supabase || !config.url || !config.anonKey) return;
     try {
@@ -89,6 +90,7 @@
       signIn.hidden = signedIn;
       sell.hidden = signedIn;
       workspace.hidden = !signedIn;
+      if (profile) profile.hidden = !signedIn;
       signOut.hidden = !signedIn;
       signOut.addEventListener("click", async () => {
         signOut.disabled = true;
