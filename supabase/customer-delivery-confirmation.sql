@@ -26,9 +26,15 @@ begin
   end if;
 
   if new.status = 'completed'
-     and new.delivery_status <> 'not_required'
-     and new.customer_confirmed_at is null then
-    raise exception 'An order can only be completed after the customer confirms delivery';
+     and new.customer_confirmed_at is null
+     and (
+       new.delivery_status <> 'not_required'
+       or exists(
+         select 1 from public.payment_records pr
+         where pr.order_id = new.id and pr.method = 'cash'
+       )
+     ) then
+    raise exception 'A cash-on-delivery order can only be completed after the customer confirms delivery';
   end if;
 
   return new;
