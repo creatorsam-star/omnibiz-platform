@@ -64,9 +64,9 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 - `wallet-topup-initialize` — authenticated endpoint (version 4). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
 - `paystack-webhook` — public webhook endpoint (version 16). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
-- `create-storefront-order` — public storefront endpoint (version 22). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
+- `create-storefront-order` — public storefront endpoint (version 23). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
 - `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Buyer product checkout remains COD or OmniBiz wallet; this does not re-enable card/bank checkout directly against seller orders.
-- Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled.
+- Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled, including checkout finalization failures.
 - `subscribe_business_with_wallet` — authenticated database function. Only workspace owners/admins can pay for a priced premium plan from their personal OmniBiz wallet. Subscription is prepaid for one month and does not auto-renew.
 
 ### Wallet security and availability
