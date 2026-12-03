@@ -265,3 +265,40 @@ begin
  return jsonb_build_object('ok',true,'lines_received',received_count);
 end;
 $$;
+
+
+-- Tenant ownership is immutable for business-owned records. Without this,
+-- a user who belongs to two workspaces could move a customer/product/order
+-- to the other workspace and detach it from its existing business history.
+create or replace function public.prevent_business_scope_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.business_id is distinct from old.business_id then
+    raise exception 'A record cannot be moved between business workspaces';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.prevent_business_scope_change() from public, anon, authenticated;
+
+do $$
+declare r record;
+begin
+  for r in
+    select c.table_name
+    from information_schema.columns c
+    where c.table_schema='public'
+      and c.column_name='business_id'
+      and c.table_name <> 'business_members'
+  loop
+    execute format('drop trigger if exists prevent_business_scope_change on public.%I',r.table_name);
+    execute format(
+      'create trigger prevent_business_scope_change before update of business_id on public.%I for each row execute function public.prevent_business_scope_change()',
+      r.table_name
+    );
+  end loop;
+end;
+$$;
