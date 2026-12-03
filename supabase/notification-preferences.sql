@@ -33,7 +33,7 @@ drop policy if exists "Service role manages notification events" on public.notif
 create policy "Service role manages notification events" on public.notification_events for all to service_role using(true) with check(true);
 create or replace function public.get_notification_preferences(target_business uuid)
 returns table(email_order_created boolean,email_payment_received boolean,email_order_dispatched boolean,email_order_delivered boolean,owner_email text)
-language plpgsql security definer set search_path=public as $$
+language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
  return query select p.email_order_created,p.email_payment_received,p.email_order_dispatched,p.email_order_delivered,p.owner_email
@@ -41,7 +41,7 @@ begin
  if not found then return query select true,true,true,true,null::text; end if;
 end; $$;
 create or replace function public.save_notification_preferences(target_business uuid, order_created boolean, payment_received boolean, order_dispatched boolean, order_delivered boolean, notification_email text)
-returns void language plpgsql security definer set search_path=public as $$
+returns void language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
  if notification_email is not null and (length(notification_email)>254 or notification_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$') then raise exception 'Enter a valid notification email'; end if;
@@ -53,7 +53,7 @@ revoke all on function public.get_notification_preferences(uuid),public.save_not
 grant execute on function public.get_notification_preferences(uuid),public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,text) to authenticated;
 create or replace function public.list_notification_events(target_business uuid)
 returns table(event_id uuid,event_type text,channel text,status text,error_message text,created_at timestamptz,sent_at timestamptz)
-language plpgsql security definer set search_path=public as $$
+language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
  return query select n.id,n.event_type,n.channel,n.status,n.error_message,n.created_at,n.sent_at
@@ -71,7 +71,7 @@ where event_type='customer_receipt';
 drop function if exists public.get_notification_preferences(uuid);
 create function public.get_notification_preferences(target_business uuid)
 returns table(email_order_created boolean,email_payment_received boolean,email_order_dispatched boolean,email_order_delivered boolean,email_customer_receipt boolean,owner_email text)
-language plpgsql security definer set search_path=public as $$
+language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
  return query select p.email_order_created,p.email_payment_received,p.email_order_dispatched,p.email_order_delivered,p.email_customer_receipt,p.owner_email
@@ -80,7 +80,7 @@ begin
 end; $$;
 drop function if exists public.save_notification_preferences(uuid,boolean,boolean,boolean,boolean,text);
 create function public.save_notification_preferences(target_business uuid, order_created boolean, payment_received boolean, order_dispatched boolean, order_delivered boolean, customer_receipt boolean, notification_email text)
-returns void language plpgsql security definer set search_path=public as $$
+returns void language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Owner or admin access required'; end if;
  if notification_email is not null and (length(notification_email)>254 or notification_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$') then raise exception 'Enter a valid notification email'; end if;
