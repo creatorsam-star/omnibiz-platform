@@ -74,12 +74,13 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data, error } = await db.from("orders")
-    .select("reference,status,total,created_at,delivery_status,courier_name,tracking_code,dispatched_at,delivered_at,customer_confirmed_at,payment_records(status,method,paid_at)")
+    .select("id,reference,status,total,created_at,delivery_status,courier_name,tracking_code,dispatched_at,delivered_at,customer_confirmed_at,payment_records(status,method,paid_at)")
     .eq("reference", reference).maybeSingle();
   if (error) return reply({ error: "Could not check this order right now." }, 500);
   if (!data) return reply({ error: "Order not found. Check the reference and try again." }, 404);
 
   const payment = Array.isArray(data.payment_records) ? data.payment_records[0] : data.payment_records;
+  const {data:sellerReview}=await db.from("seller_reviews").select("id").eq("order_id",data.id).maybeSingle();
   return reply({
     reference: data.reference,
     order_status: data.status,
@@ -94,5 +95,6 @@ Deno.serve(async (req: Request) => {
     dispatched_at: data.dispatched_at || null,
     delivered_at: data.delivered_at || null,
     customer_confirmed_at: data.customer_confirmed_at || null,
+    seller_reviewed: Boolean(sellerReview),
   });
 });
