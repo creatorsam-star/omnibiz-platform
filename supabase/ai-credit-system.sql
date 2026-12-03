@@ -1,7 +1,7 @@
 -- OmniBiz workspace AI credit wallet and usage ledger.
 create table if not exists public.ai_credit_wallets (
  business_id uuid primary key references public.businesses(id) on delete cascade,
- plan_code text not null default 'free' check (plan_code in ('free','starter','pro','business')),
+ plan_code text not null default 'free' check (plan_code in ('free','starter','growth','pro','business')),
  subscription_status text not null default 'inactive' check (subscription_status in ('inactive','trialing','active','past_due','cancelled','expired')),
  daily_allowance integer not null default 5 check (daily_allowance between 0 and 100000),
  balance integer not null default 0 check (balance >= 0),
