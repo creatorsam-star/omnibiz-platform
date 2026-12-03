@@ -52,6 +52,24 @@ Deno.serve(async (req: Request) => {
   if (productError) return respond({ error: "Could not load store products" }, 500);
 
   const productIds = (products || []).map((product) => product.id);
+  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+  const connecting = req.headers.get("cf-connecting-ip") || "";
+  const agent = req.headers.get("user-agent") || "";
+  const day = new Date().toISOString().slice(0, 10);
+  const visitorInput = [connecting || forwarded, agent, day].join("|");
+  const visitorDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(visitorInput));
+  const visitorHash = [...new Uint8Array(visitorDigest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (productIds.length) {
+    await db.from("product_views").upsert(productIds.map((product_id) => ({
+      product_id, viewer_hash: visitorHash, view_date: day
+    })), { onConflict: "product_id,viewer_hash,view_date", ignoreDuplicates: true });
+  }
+  let productViewCounts = new Map<string, number>();
+  if (productIds.length) {
+    const { data: viewRows } = await db.from("product_views").select("product_id")
+      .in("product_id", productIds).limit(100000);
+    for (const row of viewRows || []) productViewCounts.set(row.product_id, (productViewCounts.get(row.product_id) || 0) + 1);
+  }
   let approvedReviews: any[] = [];
   let recentReviews: any[] = [];
 
