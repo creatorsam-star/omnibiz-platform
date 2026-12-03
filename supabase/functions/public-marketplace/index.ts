@@ -30,7 +30,7 @@ Deno.serve(async (req: Request) => {
   const profileByOwner = new Map((profiles || []).map((profile) => [profile.id, profile]));
   const sellerById = new Map(businesses.map((seller) => [seller.id, seller]));
   const { data: products, error: productError } = await db.from("products")
-    .select("id,business_id,name,description,price,stock,category,image_url")
+    .select("id,business_id,name,description,price,stock,category,image_url,image_urls,colors")
     .in("business_id", businesses.map((seller) => seller.id))
     .eq("is_active", true).eq("is_published", true)
     .order("created_at", { ascending: false }).limit(300);
@@ -48,6 +48,8 @@ Deno.serve(async (req: Request) => {
       in_stock: Number(product.stock) > 0,
       category: product.category || "Other",
       image_url: product.image_url || "",
+      image_urls: Array.isArray(product.image_urls) ? product.image_urls : [],
+      colors: Array.isArray(product.colors) ? product.colors : [],
       seller_name: seller.name,
       seller_slug: seller.storefront_slug,
       currency: seller.currency || "NGN"
