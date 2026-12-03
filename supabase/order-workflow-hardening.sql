@@ -132,3 +132,23 @@ end;
 $$;
 revoke all on function public.confirm_order_delivery_with_token(uuid,text) from public, anon, authenticated;
 grant execute on function public.confirm_order_delivery_with_token(uuid,text) to service_role;
+
+-- Keep the Products page quick +/- stock controls on the same audited path
+-- as the Inventory page. Every manual adjustment records actor and reason.
+create or replace function public.adjust_product_stock(target_product uuid, stock_change integer)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return public.adjust_inventory_stock(
+    target_product,
+    stock_change,
+    'Quick adjustment from Products page'
+  );
+end;
+$$;
+
+revoke all on function public.adjust_product_stock(uuid, integer) from public, anon;
+grant execute on function public.adjust_product_stock(uuid, integer) to authenticated;
