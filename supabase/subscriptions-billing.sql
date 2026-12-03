@@ -66,7 +66,7 @@ create policy "Workspace members read their subscription" on public.business_sub
 drop policy if exists "Workspace members read their billing history" on public.subscription_invoices;
 create policy "Workspace members read their billing history" on public.subscription_invoices for select to authenticated using (has_business_role(business_id,array['owner','admin','staff','viewer']));
 create or replace function public.create_free_business_subscription()
-returns trigger language plpgsql security definer set search_path=public as $$
+returns trigger language plpgsql security definer set search_path='' as $
 begin
  insert into public.business_subscriptions(business_id,plan_code,status) values(new.id,'free','active') on conflict(business_id) do nothing;
  return new;
