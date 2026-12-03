@@ -308,7 +308,19 @@
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create order.");
-      status("Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.");
+      const trackingUrl = "track-order.html?reference=" + encodeURIComponent(data.order_reference) + "#token=" + encodeURIComponent(data.confirmation_token);
+      try { localStorage.setItem("omnibiz-confirmation:" + data.order_reference, data.confirmation_token); } catch (_) {}
+      const statusBox = $("storeStatus");
+      statusBox.replaceChildren();
+      const success = document.createElement("p");
+      success.textContent = "Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.";
+      const privateLink = document.createElement("a");
+      privateLink.href = trackingUrl;
+      privateLink.textContent = "Open your private tracking and delivery-confirmation link";
+      privateLink.style.display = "inline-block";
+      privateLink.style.marginTop = "8px";
+      privateLink.style.fontWeight = "700";
+      statusBox.append(success, privateLink);
       cart.clear();
       saveCart();
       renderCart();
