@@ -12,11 +12,15 @@
   await refresh();
  }
  async function refresh(){
-  const [{data:wallet,error:we},{data:tx,error:te}]=await Promise.all([
+  const [{data:wallet,error:we},{data:tx,error:te},{data:topups,error:tu}]=await Promise.all([
    client.rpc("get_customer_wallet"),
-   client.from("customer_wallet_transactions").select("id,entry_type,amount_minor,direction,reference,description,created_at").order("created_at",{ascending:false}).limit(30)
+   client.from("customer_wallet_transactions").select("id,entry_type,amount_minor,direction,reference,description,created_at").order("created_at",{ascending:false}).limit(30),
+   client.from("customer_wallet_topups").select("id,amount_minor,reference,status,created_at,paid_at").order("created_at",{ascending:false}).limit(20)
   ]);
-  if(we)throw we;if(te)throw te;
+  if(we)throw we;if(te)throw te;if(tu)throw tu;
+  const topupRows=$("topupRows");topupRows.replaceChildren();
+  if(!topups?.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=4;td.textContent="No deposits started yet.";td.className="empty-state";tr.append(td);topupRows.append(tr);}
+  else topups.forEach(item=>{const tr=document.createElement("tr");[new Date(item.created_at).toLocaleString(),money(Number(item.amount_minor)/100),item.reference,String(item.status||"pending").toUpperCase()].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});topupRows.append(tr);});
   const w=Array.isArray(wallet)?wallet[0]:wallet;
   $("walletBalance").textContent=money(Number(w?.balance_minor||0)/100);
   $("walletCurrency").textContent=w?.currency||"NGN";
