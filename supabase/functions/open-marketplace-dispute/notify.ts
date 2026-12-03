@@ -40,7 +40,7 @@ export async function notifyMarketplaceDispute(admin: any, eventId: string) {
     let providerReference: string | null = null;
     let sentAt: string | null = null;
 
-    if (prefs?.email_marketplace_disputes === false) errorMessage = "Marketplace dispute email notifications are disabled.";
+    if (!isSellerReply && prefs?.email_marketplace_disputes === false) errorMessage = "Marketplace dispute email notifications are disabled.";
     else if (!recipient) errorMessage = "No notification recipient email is configured.";
     else if (!apiKey || !from) errorMessage = "Email provider is not configured.";
     else {
