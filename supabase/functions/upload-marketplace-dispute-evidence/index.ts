@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { notifyMarketplaceDispute } from "../_shared/marketplace-dispute-notifications.ts";
 
 const BUCKET = "marketplace-dispute-evidence";
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -82,9 +83,11 @@ Deno.serve(async (req:Request) => {
     await db.storage.from(BUCKET).remove([objectPath]);
     return reply({error:"The evidence record could not be saved."},500);
   }
-  await db.from("marketplace_dispute_events").insert({
+  const {data:event,error:eventError}=await db.from("marketplace_dispute_events").insert({
     dispute_id:dispute.id,business_id:dispute.business_id,actor_type:"buyer",
     event_type:"evidence_added",message:"Buyer attached evidence.",metadata:{evidence_id:record.id}
-  });
+  }).select("id").single();
+  if(eventError) console.error("Evidence event could not be recorded",eventError.message);
+  else if(event?.id) await notifyMarketplaceDispute(db,event.id);
   return reply({message:"Evidence attached successfully.",evidence_id:record.id},201);
 });
