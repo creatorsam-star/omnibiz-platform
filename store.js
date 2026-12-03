@@ -298,12 +298,19 @@
         phone: $("buyerPhone").value.trim(),
         delivery_address: buildDeliveryAddress(),
         website: $("websiteField").value,
+        payment_method: $("storePaymentMethod")?.value || "cash_on_delivery",
         discount_code: $("discountCode").value.trim(),
         items: [...cart].map(([product_id, quantity]) => ({ product_id, quantity }))
       };
+      const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
+      if (payload.payment_method === "wallet") {
+        const {data:{session}} = await authClient.auth.getSession();
+        if (!session) { location.href = "auth.html?mode=login"; throw new Error("Sign in, then return to your cart to pay with your OmniBiz wallet."); }
+        headers.Authorization = "Bearer " + session.access_token;
+      }
       const response = await fetch(base + "/functions/v1/create-storefront-order", {
         method: "POST",
-        headers: { apikey: config.anonKey, "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload)
       });
       const data = await response.json();
