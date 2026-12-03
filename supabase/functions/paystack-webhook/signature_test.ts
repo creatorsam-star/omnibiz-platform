@@ -1,4 +1,4 @@
-import { verifyPaystackSignature } from "./signature.ts";
+import { verifyPaystackSignature, verifyLegacyPaystackSignature } from "./signature.ts";
 
 const secret = "whsec_test_only_do_not_use";
 const body = '{"event":"charge.success","data":{"reference":"ob_test","amount":125000}}';
@@ -60,5 +60,22 @@ Deno.test("rejects duplicate timestamps and malformed headers", async () => {
   }
   if (await verifyPaystackSignature(body, "not-a-signature", secret, now)) {
     throw new Error("Malformed header must fail");
+  }
+});
+
+
+Deno.test("accepts genuine legacy X-Paystack-Signature while secret key is active", async () => {
+  const secretKey = "sk_test_signature_only";
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secretKey),
+    { name: "HMAC", hash: "SHA-512" }, false, ["sign"],
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+  const signature = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (!await verifyLegacyPaystackSignature(body, signature, secretKey)) {
+    throw new Error("Expected valid legacy signature to pass");
+  }
+  if (await verifyLegacyPaystackSignature(body + " ", signature, secretKey)) {
+    throw new Error("Tampered legacy payload must fail");
   }
 });
