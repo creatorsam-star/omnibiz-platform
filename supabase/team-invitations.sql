@@ -82,3 +82,56 @@ grant execute on function public.list_team_invitations(uuid) to authenticated;
 
 -- Team invitation creation and acceptance enforce the current subscription member limit.
 -- Updated function definitions are maintained in the live database and in the subscription entitlement migration.
+
+
+-- Enforce the current subscription max_team_members when creating invitations.
+create or replace function public.create_team_invitation(target_business uuid,invite_email text,invite_role text)
+returns table(invitation_id uuid,invite_token text,expires_at timestamptz) language plpgsql security definer set search_path='' as $func$
+declare actor uuid:=auth.uid(); raw_token text; new_id uuid; expiry timestamptz; max_members integer; current_members integer; pending_invites integer;
+begin
+ if actor is null then raise exception 'Sign in required'; end if;
+ if not public.has_business_role(target_business,array['owner','admin']) then raise exception 'Only owners and admins can invite team members'; end if;
+ perform private.refresh_business_subscription_entitlements(target_business);
+ if invite_role not in ('admin','staff','viewer') then raise exception 'Invalid team role'; end if;
+ if invite_role='admin' and not public.has_business_role(target_business,array['owner']) then raise exception 'Only the business owner can invite an admin'; end if;
+ if length(btrim(invite_email))<5 or length(btrim(invite_email))>254 or btrim(invite_email) !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$' then raise exception 'Enter a valid email address'; end if;
+ if exists(select 1 from public.business_members m join auth.users u on u.id=m.user_id where m.business_id=target_business and lower(u.email)=lower(btrim(invite_email))) then raise exception 'This person is already a team member'; end if;
+ select sp.max_team_members into max_members from public.business_subscriptions bs join public.subscription_plans sp on sp.code=bs.plan_code where bs.business_id=target_business;
+ if max_members is not null then
+  select count(*) into current_members from public.business_members m where m.business_id=target_business;
+  select count(*) into pending_invites from public.team_invitations ti where ti.business_id=target_business and ti.accepted_at is null and ti.expires_at>now();
+  if current_members+pending_invites>=max_members then raise exception 'Your current plan allows up to % team members. Upgrade your plan to invite more.',max_members; end if;
+ end if;
+ delete from public.team_invitations ti where ti.business_id=target_business and lower(ti.email)=lower(btrim(invite_email)) and ti.accepted_at is null;
+ raw_token:=encode(extensions.gen_random_bytes(32),'hex'); expiry:=now()+interval '7 days';
+ insert into public.team_invitations(business_id,email,role,token_hash,invited_by,expires_at) values(target_business,lower(btrim(invite_email)),invite_role,encode(extensions.digest(raw_token,'sha256'),'hex'),actor,expiry) returning id into new_id;
+ return query select new_id,raw_token,expiry;
+end;
+$func$;
+revoke all on function public.create_team_invitation(uuid,text,text) from public,anon;
+grant execute on function public.create_team_invitation(uuid,text,text) to authenticated;
+
+-- Invitation acceptance also rechecks the member limit after any intervening plan expiry.
+create or replace function public.accept_team_invitation(invite_token text)
+returns uuid language plpgsql security definer set search_path='' as $func$
+declare actor uuid:=auth.uid(); actor_email text; invite public.team_invitations%rowtype; max_members integer; current_members integer;
+begin
+ if actor is null then raise exception 'Sign in before accepting an invitation'; end if;
+ actor_email:=lower(coalesce(auth.jwt()->>'email',''));
+ if length(invite_token)<>64 or invite_token !~ '^[a-f0-9]{64}$' then raise exception 'Invalid invitation link'; end if;
+ select * into invite from public.team_invitations where token_hash=encode(extensions.digest(invite_token,'sha256'),'hex') for update;
+ if not found then raise exception 'Invitation not found or already revoked'; end if;
+ if invite.accepted_at is not null then raise exception 'Invitation has already been accepted'; end if;
+ if invite.expires_at<=now() then raise exception 'Invitation has expired'; end if;
+ if actor_email='' or actor_email<>lower(invite.email) then raise exception 'Sign in using the email address this invitation was sent to'; end if;
+ perform private.refresh_business_subscription_entitlements(invite.business_id);
+ select sp.max_team_members into max_members from public.business_subscriptions bs join public.subscription_plans sp on sp.code=bs.plan_code where bs.business_id=invite.business_id;
+ select count(*) into current_members from public.business_members m where m.business_id=invite.business_id;
+ if max_members is not null and current_members>=max_members then raise exception 'This workspace has reached its team-member limit. Ask the owner to upgrade the plan.'; end if;
+ insert into public.business_members(business_id,user_id,role) values(invite.business_id,actor,invite.role) on conflict(business_id,user_id) do nothing;
+ update public.team_invitations set accepted_at=now() where id=invite.id;
+ return invite.business_id;
+end;
+$func$;
+revoke all on function public.accept_team_invitation(text) from public,anon;
+grant execute on function public.accept_team_invitation(text) to authenticated;
