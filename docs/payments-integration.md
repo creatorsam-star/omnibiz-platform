@@ -130,3 +130,9 @@ No real-money or live-mode end-to-end wallet test has been performed in this dev
 
 - Wallet top-up initialization requires a confirmed customer email and is rate-limited to five attempts per minute per account.
 - Storefront checkout now presents a visible payment selector for Cash on Delivery or OmniBiz wallet; the buyer must sign in with a verified email to choose wallet.
+
+
+## Published monthly subscription pricing (3 December 2026)
+- Starter: ₦2,800/month (user's $2 price converted from the CBN reference rate of ₦1,383.04/USD and rounded to the nearest ₦100).
+- Growth: ₦4,200/month (user's $3 price converted at the same reference rate and rounded to the nearest ₦100).
+- Prices are stored as NGN minor units (280000 and 420000 kobo) because the current wallet and Paystack subscription flow is NGN-only. These are fixed NGN prices, not automatic live USD conversions; review them when exchange rates materially change.
