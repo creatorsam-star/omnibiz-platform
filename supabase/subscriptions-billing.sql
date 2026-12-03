@@ -76,3 +76,27 @@ revoke all on function public.create_free_business_subscription() from public,an
 drop trigger if exists create_free_business_subscription on public.businesses;
 create trigger create_free_business_subscription after insert on public.businesses for each row execute function public.create_free_business_subscription();
 insert into public.business_subscriptions(business_id,plan_code,status) select id,'free','active' from public.businesses on conflict(business_id) do nothing;
+
+
+-- Paid plan entitlements: sync plan limits and AI allowances; downgrade automatically at expiry.
+create or replace function private.refresh_business_subscription_entitlements(p_business_id uuid)
+returns text language plpgsql security definer set search_path='' as $func$
+declare actor uuid:=auth.uid(); v_plan text; v_status text; v_end timestamptz; v_daily integer;
+begin
+ if actor is null or not exists(select 1 from public.business_members m where m.business_id=p_business_id and m.user_id=actor) then raise exception 'Workspace access denied' using errcode='42501'; end if;
+ select bs.plan_code,bs.status,bs.current_period_end,sp.daily_ai_credits into v_plan,v_status,v_end,v_daily from public.business_subscriptions bs join public.subscription_plans sp on sp.code=bs.plan_code where bs.business_id=p_business_id for update of bs;
+ if not found then raise exception 'Workspace subscription is missing'; end if;
+ if v_plan<>'free' and (v_status<>'active' or v_end is null or v_end<=now()) then
+  update public.business_subscriptions set plan_code='free',status='active',current_period_start=now(),current_period_end=null,cancel_at_period_end=false,provider=null,provider_customer_id=null,provider_subscription_id=null,updated_at=now() where business_id=p_business_id;
+  v_plan:='free'; select daily_ai_credits into v_daily from public.subscription_plans where code='free'; v_end:=null;
+ end if;
+ insert into public.ai_credit_wallets(business_id,plan_code,subscription_status,daily_allowance,current_period_end,provider,provider_customer_id,provider_subscription_id)
+ values(p_business_id,v_plan,'active',coalesce(v_daily,5),v_end,case when v_plan='free' then null else 'wallet' end,case when v_plan='free' then null else actor::text end,null)
+ on conflict(business_id) do update set plan_code=excluded.plan_code,subscription_status='active',daily_allowance=excluded.daily_allowance,current_period_end=excluded.current_period_end,provider=excluded.provider,provider_customer_id=excluded.provider_customer_id,provider_subscription_id=excluded.provider_subscription_id,updated_at=now();
+ return v_plan;
+end;
+$func$;
+revoke all on function private.refresh_business_subscription_entitlements(uuid) from public,anon,authenticated;
+
+-- claim_daily_ai_credits and consume_ai_credits call the private entitlement refresh before using the wallet.
+-- Workspace invitations also refresh the plan and enforce max_team_members at both invitation and acceptance.
