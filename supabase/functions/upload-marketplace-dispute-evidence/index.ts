@@ -54,10 +54,7 @@ Deno.serve(async (req:Request) => {
   if(!signatureMatches(type,bytes)) return reply({error:"The file content does not match its file type."},415);
 
   const tokenHash=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))));
-  const {data:orders,error:tokenError}=await db.rpc("validate_order_dispute_token",{
-    target_order: "00000000-0000-0000-0000-000000000000", target_hash: tokenHash
-  });
-  // Resolve by public reference only after token validation against the referenced order.
+  // Resolve by public reference, then validate the private token against that exact order.
   const {data:order,error:orderError}=await db.from("orders").select("id,business_id").eq("reference",reference).maybeSingle();
   if(orderError||!order) return reply({error:"Order not found."},404);
   const {data:valid,error:validError}=await db.rpc("validate_order_dispute_token",{
