@@ -146,7 +146,9 @@
     }
   });
 
+  const requestedMode = new URLSearchParams(window.location.search).get("mode");
   if (recoveryMode) setMode("recovery");
+  else if (requestedMode === "signup") setMode("signup");
   if (configure()) {
     client.auth.getSession().then(async ({ data, error }) => {
       if (recoveryMode) return;
