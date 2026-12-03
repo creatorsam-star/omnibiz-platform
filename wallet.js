@@ -31,9 +31,11 @@
     say(data?.message||"Payment is not confirmed yet. Your wallet will only be credited after Paystack confirms it.");
    }
    await refresh();
-   params.delete("reference");params.delete("trxref");
-   const query=params.toString();
-   history.replaceState({},document.title,location.pathname+(query?"?"+query:"")+location.hash);
+   if(data?.status==="paid"||data?.verified||data?.status==="failed"){
+    params.delete("reference");params.delete("trxref");
+    const query=params.toString();
+    history.replaceState({},document.title,location.pathname+(query?"?"+query:"")+location.hash);
+   }
   }catch(err){
    say(err.message||"Could not verify the payment yet. Refresh this page to try again.");
   }finally{
