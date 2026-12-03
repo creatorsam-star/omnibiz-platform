@@ -2,7 +2,7 @@
 
 ## Current state
 
-The Payments page is a manual payment register. It can now associate a manually entered payment with an existing order and displays the record status/order reference. It does not collect money, connect to a bank, or automatically confirm transfers. A manually entered record remains `recorded`, never `verified`. Do not describe an order as paid based only on a browser redirect, screenshot, or customer claim.
+The business Payments page remains a manual register for money already received by a seller. Separately, the customer wallet supports Paystack-hosted deposits and wallet-funded marketplace purchases. Wallet deposits are credited only after a verified server-side Paystack webhook. A manual payment record remains `recorded`, never `verified`.
 
 ## Recommended first provider: Paystack (Nigeria)
 
@@ -62,11 +62,20 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 ## Deployed Supabase Edge Functions
 
-Both backend functions are deployed to the OmniBiz Supabase project:
+- `wallet-topup-initialize` — authenticated endpoint (version 2). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
+- `paystack-webhook` — public webhook endpoint (version 14). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
+- `create-storefront-order` — public storefront endpoint (version 19). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
+- `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Buyer product checkout remains COD or OmniBiz wallet; this does not re-enable card/bank checkout directly against seller orders.
+- Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled.
+- `subscribe_business_with_wallet` — authenticated database function. Only workspace owners/admins can pay for a priced premium plan from their personal OmniBiz wallet. Subscription is prepaid for one month and does not auto-renew.
 
-- `paystack-initialize` — authenticated endpoint (deployed version 2). Accepts an order ID and customer email, loads the order total from the database, checks business membership, rejects cancelled/completed orders and already-verified orders, creates a pending payment record, and asks Paystack for a hosted checkout URL.
-- `paystack-webhook` — public webhook endpoint (deployed version 8). Validates Paystack's timestamped `Paystack-Signature` using a separately tested verifier, verifies the transaction directly with Paystack, checks the reference/currency/amount, and only then marks the payment record `verified`. Duplicate successful events are handled safely.
-- Neither function automatically fulfils an order. Payment and fulfilment remain separate.
+### Wallet security and availability
+
+- Wallets are tied to a signed-in customer account, use NGN/kobo integer accounting, and expose only the owner's balance and transaction history.
+- Wallet ledger entries cannot be updated or deleted by clients. Top-up credits can only be issued by the service role after webhook verification; wallet debits require the authenticated wallet owner.
+- Wallet balances can be used at storefront checkout and for workspace premium subscriptions.
+- Starter and Growth plan prices are currently unset (`monthly_price_minor = NULL`). The subscribe buttons stay disabled until the platform owner sets their monthly NGN prices.
+- The wallet schema reference is `supabase/customer-wallet-ledger.sql`; Edge Function sources are tracked under `supabase/functions/`.
 
 ### One-time owner setup still required
 
