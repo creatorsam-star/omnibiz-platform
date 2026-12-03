@@ -28,8 +28,16 @@ if(paymentMethod==="wallet"){
  const {error:debitError}=await walletClient.rpc("debit_customer_wallet",{p_amount_minor:kobo,p_reference:"OBW-ORDER-"+o.id,p_order_id:o.id,p_description:"Marketplace order "+o.reference});
  if(debitError){await db.from("orders").update({status:"cancelled"}).eq("id",o.id);await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);return reply({error:debitError.message?.includes("Insufficient")?"Your wallet balance is too low. Deposit money or choose cash on delivery.":"Wallet payment could not be completed."},402);}
  const {error:paidError}=await db.from("payment_records").update({method:"wallet",status:"verified",paid_at:new Date().toISOString()}).eq("order_id",o.id);
- if(paidError)return reply({error:"Wallet payment was taken but order payment status needs support. Contact support with order reference "+o.reference},500);
+ if(paidError){
+  await db.from("orders").update({status:"cancelled"}).eq("id",o.id);
+  await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);
+  return reply({error:"Wallet payment could not be recorded. The order was cancelled and a wallet refund was initiated. Reference "+o.reference},500);
+ }
  const {error:orderUpdateError}=await db.from("orders").update({status:"processing"}).eq("id",o.id);
- if(orderUpdateError)return reply({error:"Wallet payment was taken but order status needs support. Contact support with order reference "+o.reference},500);
+ if(orderUpdateError){
+  await db.from("orders").update({status:"cancelled"}).eq("id",o.id);
+  await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);
+  return reply({error:"Order processing failed. The order was cancelled and a wallet refund was initiated. Reference "+o.reference},500);
+ }
 }
 const confirmationToken=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");const tokenDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(confirmationToken));const tokenHash=[...new Uint8Array(tokenDigest)].map(x=>x.toString(16).padStart(2,"0")).join("");const {error:tokenError}=await db.rpc("store_order_confirmation_token",{target_order:o.id,target_hash:tokenHash});if(tokenError){await db.from("orders").update({status:"cancelled"}).eq("id",o.id);await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);return reply({error:"Could not prepare your private delivery confirmation link. The order was cancelled; please try again."},500)}return reply({order_reference:o.reference,confirmation_token:confirmationToken,payment_method:paymentMethod,message:paymentMethod==="wallet"?"Order placed and paid with your OmniBiz wallet.":"Order placed. Pay cash when your order is delivered."},201)});
