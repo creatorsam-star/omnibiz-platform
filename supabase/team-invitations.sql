@@ -169,3 +169,38 @@ end;
 $func$;
 revoke all on function public.accept_team_invitation(text) from public,anon;
 grant execute on function public.accept_team_invitation(text) to authenticated;
+
+
+-- Final invitation acceptance requires a verified Auth email before matching the invite.
+create or replace function public.accept_team_invitation(invite_token text)
+returns uuid language plpgsql security definer set search_path='' as $func$
+declare actor uuid:=auth.uid(); actor_email text; invite public.team_invitations%rowtype; max_members integer; current_members integer; v_plan text; v_status text; v_end timestamptz; free_daily integer;
+begin
+ if actor is null then raise exception 'Sign in before accepting an invitation'; end if;
+ select lower(u.email) into actor_email from auth.users u where u.id=actor and u.email_confirmed_at is not null;
+ if actor_email is null or actor_email='' then raise exception 'Verify your email address before accepting an invitation'; end if;
+ if length(invite_token)<>64 or invite_token !~ '^[a-f0-9]{64}$' then raise exception 'Invalid invitation link'; end if;
+ select * into invite from public.team_invitations where token_hash=encode(extensions.digest(invite_token,'sha256'),'hex') for update;
+ if not found then raise exception 'Invitation not found or already revoked'; end if;
+ if invite.accepted_at is not null then raise exception 'Invitation has already been accepted'; end if;
+ if invite.expires_at<=now() then raise exception 'Invitation has expired'; end if;
+ if actor_email<>lower(invite.email) then raise exception 'Sign in using the email address this invitation was sent to'; end if;
+ select plan_code,status,current_period_end into v_plan,v_status,v_end from public.business_subscriptions where business_id=invite.business_id for update;
+ if v_plan is null then raise exception 'Workspace subscription is missing'; end if;
+ if v_plan<>'free' and (v_status<>'active' or v_end is null or v_end<=now()) then
+  update public.business_subscriptions set plan_code='free',status='active',current_period_start=now(),current_period_end=null,cancel_at_period_end=false,provider=null,provider_customer_id=null,provider_subscription_id=null,updated_at=now() where business_id=invite.business_id;
+  select daily_ai_credits into free_daily from public.subscription_plans where code='free';
+  update public.ai_credit_wallets set plan_code='free',subscription_status='active',daily_allowance=coalesce(free_daily,5),current_period_end=null,provider=null,provider_customer_id=null,provider_subscription_id=null,updated_at=now() where business_id=invite.business_id;
+  v_plan:='free';
+ end if;
+ select sp.max_team_members into max_members from public.subscription_plans sp where sp.code=v_plan;
+ select count(*) into current_members from public.business_members m where m.business_id=invite.business_id;
+ if max_members is not null and current_members>=max_members then raise exception 'This workspace has reached its team-member limit. Ask the owner to upgrade the plan.'; end if;
+ insert into public.business_members(business_id,user_id,role) values(invite.business_id,actor,invite.role) on conflict(business_id,user_id) do nothing;
+ update public.team_invitations set accepted_at=now() where id=invite.id;
+ perform private.refresh_business_subscription_entitlements(invite.business_id);
+ return invite.business_id;
+end;
+$func$;
+revoke all on function public.accept_team_invitation(text) from public,anon;
+grant execute on function public.accept_team_invitation(text) to authenticated;
