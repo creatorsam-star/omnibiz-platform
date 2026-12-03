@@ -42,6 +42,7 @@ begin
       into already_paid
     from public.supplier_payments
     where purchase_order_id = new.purchase_order_id
+      and reversed_at is null
       and id <> coalesce(new.id, '00000000-0000-0000-0000-000000000000'::uuid);
 
     if already_paid + new.amount > po_total then
