@@ -51,7 +51,9 @@
       const details = document.createElement("div"); details.className = "market-product-info";
       const category = document.createElement("span"); category.className = "market-product-category"; category.textContent = safeText(p.category);
       const name = document.createElement("h3"); name.textContent = safeText(p.name);
-      const seller = document.createElement("p"); seller.className = "market-seller-name"; seller.textContent = "Sold by " + safeText(p.seller_name);
+      const seller = document.createElement("p"); seller.className = "market-seller-name";
+      if (p.seller_profile_slug) { const sellerLink = document.createElement("a"); sellerLink.href = "profile.html?slug=" + encodeURIComponent(p.seller_profile_slug); sellerLink.textContent = "Sold by " + safeText(p.seller_name); seller.append(sellerLink); }
+      else seller.textContent = "Sold by " + safeText(p.seller_name);
       const price = document.createElement("strong"); price.className = "market-product-price"; price.textContent = formatMoney(p.price,p.currency);
       const stock = document.createElement("small"); stock.className = p.in_stock ? "market-in-stock" : "market-out-stock"; stock.textContent = p.in_stock ? "In stock" : "Out of stock";
       const action = document.createElement("a"); action.className = "market-view-button"; action.href = link.href; action.textContent = "View in store";
