@@ -62,7 +62,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 ## Deployed Supabase Edge Functions
 
-- `wallet-topup-initialize` — authenticated endpoint (version 2). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
+- `wallet-topup-initialize` — authenticated endpoint (version 3). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
 - `paystack-webhook` — public webhook endpoint (version 14). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
 - `create-storefront-order` — public storefront endpoint (version 19). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
 - `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Buyer product checkout remains COD or OmniBiz wallet; this does not re-enable card/bank checkout directly against seller orders.
@@ -103,3 +103,17 @@ Do not enable live payments until test transactions, webhook verification, and t
 8. Only after all checks pass should live credentials be considered, and only after Paystack approves the merchant account.
 
 The GitHub Actions workflow now type-checks both payment Edge Functions and runs signature tests for genuine signatures, body tampering, expired timestamps, secret rotation and malformed headers. Automated tests do not replace the real Paystack test-mode round trip.
+
+
+### Customer wallet test checklist
+
+1. Sign in and open `wallet.html`.
+2. Start a small Paystack test-mode top-up (minimum ₦100). The wallet should remain unchanged while the top-up is pending.
+3. Confirm the Paystack test payment and check the signed webhook reaches `paystack-webhook`.
+4. Verify the top-up row becomes `paid`, exactly one credit ledger entry is created, and the balance increases by the exact kobo amount.
+5. Repeat webhook delivery and confirm the balance does not increase again.
+6. Place a storefront order using wallet balance; confirm the buyer must be signed in, the balance is debited once, and the order moves to `processing`.
+7. Cancel a wallet-paid order and confirm an automatic wallet refund ledger entry restores the balance exactly once.
+8. Set Starter/Growth monthly prices before testing premium subscription checkout. Subscription payment is a one-month prepaid debit from the buyer's wallet; it does not auto-renew.
+
+No real-money or live-mode end-to-end wallet test has been performed in this development session.
