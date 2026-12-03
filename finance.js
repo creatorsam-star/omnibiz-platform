@@ -14,7 +14,7 @@ async function load(){
  c.from("orders").select("id,reference,status,total,created_at,customer_id").eq("business_id",b).order("created_at",{ascending:false}),
  c.from("suppliers").select("id,name").eq("business_id",b).order("name"),
  c.from("purchase_orders").select("id,reference,supplier_id,status,received_at,ordered_at").eq("business_id",b),
- c.from("supplier_payments").select("id,supplier_id,purchase_order_id,amount,payment_method,paid_at,reference").eq("business_id",b),
+ c.from("supplier_payments").select("id,supplier_id,purchase_order_id,amount,payment_method,paid_at,reference,reversed_at,reversed_by,reversal_reason").eq("business_id",b),
  c.from("customers").select("id,name").eq("business_id",b)
  ]);
  for(const x of [p,e,o,s,po,sp,cu])if(x.error)throw x.error;
@@ -34,7 +34,7 @@ async function load(){
  render();
 }
 function render(){
- const d=data,s=d.start,paid=d.payments.filter(x=>x.status==="verified"&&inPeriod(x.paid_at||x.created_at,s)),ex=d.expenses.filter(x=>inPeriod(x.expense_date+"T23:59:59",s)),supplierOut=d.supplierPayments.filter(x=>inPeriod(x.paid_at,s));
+ const d=data,s=d.start,paid=d.payments.filter(x=>x.status==="verified"&&inPeriod(x.paid_at||x.created_at,s)),ex=d.expenses.filter(x=>inPeriod(x.expense_date+"T23:59:59",s)),supplierOut=d.supplierPayments.filter(x=>!x.reversed_at&&inPeriod(x.paid_at,s));
  const revenue=paid.reduce((a,x)=>a+Number(x.amount),0),expense=ex.reduce((a,x)=>a+Number(x.amount),0),supOut=supplierOut.reduce((a,x)=>a+Number(x.amount),0);
  $("inflow").textContent=money(revenue);$("inflowCount").textContent=paid.length+" verified payments";$("expenseTotal").textContent=money(expense);$("expenseCount").textContent=ex.length+" records";$("supplierOutflow").textContent=money(supOut);$("supplierPaymentCount").textContent=supplierOut.length+" payments";$("netCash").textContent=money(revenue-expense-supOut);
  const paidOrders={};d.payments.filter(x=>x.status==="verified"&&x.order_id).forEach(x=>paidOrders[x.order_id]=(paidOrders[x.order_id]||0)+Number(x.amount));
@@ -43,10 +43,35 @@ function render(){
  const poValue={};d.poItems.forEach(x=>poValue[x.purchase_order_id]=(poValue[x.purchase_order_id]||0)+Number(x.quantity)*Number(x.unit_cost));
  const purchaseBySupplier={},paymentBySupplier={};
  d.pos.filter(x=>x.status==="received").forEach(x=>purchaseBySupplier[x.supplier_id]=(purchaseBySupplier[x.supplier_id]||0)+(poValue[x.id]||0));
- d.supplierPayments.forEach(x=>paymentBySupplier[x.supplier_id]=(paymentBySupplier[x.supplier_id]||0)+Number(x.amount));
+ d.supplierPayments.filter(x=>!x.reversed_at).forEach(x=>paymentBySupplier[x.supplier_id]=(paymentBySupplier[x.supplier_id]||0)+Number(x.amount));
  const balances=d.suppliers.map(x=>({name:x.name,buy:purchaseBySupplier[x.id]||0,paid:paymentBySupplier[x.id]||0,due:(purchaseBySupplier[x.id]||0)-(paymentBySupplier[x.id]||0)})).filter(x=>x.buy||x.paid);
  $("payables").textContent=money(balances.reduce((a,x)=>a+Math.max(0,x.due),0));$("payableCount").textContent=balances.filter(x=>x.due>.009).length+" suppliers with balance";
  const sb=$("supplierBalances");sb.replaceChildren();if(!balances.length)empty(sb,4,"No supplier balances yet.");else balances.sort((a,b)=>b.due-a.due).forEach(x=>row(sb,[x.name,money(x.buy),money(x.paid),money(x.due)]));
+ const history=$("supplierPaymentHistory");
+ if(history){
+  history.replaceChildren();
+  const recent=[...d.supplierPayments].sort((a,b)=>new Date(b.paid_at)-new Date(a.paid_at)).slice(0,30);
+  if(!recent.length)empty(history,6,"No supplier payments recorded yet.");
+  else recent.forEach(x=>{
+   const tr=document.createElement("tr"),supplier=d.suppliers.find(s=>s.id===x.supplier_id);
+   const values=[new Date(x.paid_at).toLocaleDateString("en-NG"),supplier?.name||"Supplier",money(x.amount),x.reference||"—",x.reversed_at?"Reversed":"Recorded"];
+   values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});
+   const action=document.createElement("td");
+   if(x.reversed_at){action.textContent="—";action.title=x.reversal_reason||"Reversed"}
+   else{
+    const button=document.createElement("button");button.type="button";button.className="text-button";button.textContent="Reverse";
+    button.onclick=async()=>{
+     const reason=window.prompt("Reason for reversing this supplier payment (5–500 characters):");
+     if(reason===null)return;
+     button.disabled=true;
+     try{const result=await ctx.client.rpc("reverse_supplier_payment",{p_payment_id:x.id,p_reason:reason});if(result.error)throw result.error;await load();$("financeNotice").textContent="Supplier payment reversed. Original record retained in the audit trail."}
+     catch(error){$("financeNotice").textContent="Could not reverse payment: "+error.message;button.disabled=false}
+    };
+    action.append(button);
+   }
+   tr.append(action);history.append(tr);
+  });
+ }
  const customerMap=new Map(d.customers.map(x=>[x.id,x.name])),cb=$("customerBalances");cb.replaceChildren();if(!due.length)empty(cb,4,"No outstanding customer balances.");else due.slice(0,30).forEach(x=>row(cb,[x.reference,customerMap.get(x.customer_id)||"—",money(x.total),money(x.due)]));
  const saleIds=new Set(d.orders.filter(o=>(o.status==="completed"||d.payments.some(p=>p.status==="verified"&&p.order_id===o.id))&&(inPeriod(o.created_at,s)||d.payments.some(p=>p.status==="verified"&&p.order_id===o.id&&inPeriod(p.paid_at||p.created_at,s)))).map(o=>o.id)),sales=d.orderItems.filter(x=>saleIds.has(x.order_id)),known=sales.filter(x=>x.unit_cost!==null&&x.unit_cost!==undefined),cost=known.reduce((a,x)=>a+Number(x.quantity)*Number(x.unit_cost),0),value=known.reduce((a,x)=>a+Number(x.line_total||0),0),gp=value-cost;
  $("grossProfit").textContent=money(gp);$("costCoverage").textContent=known.length+" of "+sales.length+" sales lines have saved cost";$("operatingResult").textContent=money(gp-expense);
@@ -61,6 +86,6 @@ $("supplierPaymentForm").addEventListener("submit",async ev=>{
  const btn=form.querySelector("button");btn.disabled=true;try{const r=await ctx.client.from("supplier_payments").insert(payload);if(r.error)throw r.error;form.reset();await load();$("financeNotice").textContent="Supplier payment saved."}catch(e){$("financeNotice").textContent="Could not save payment: "+e.message}finally{btn.disabled=false}
 });
 $("period").addEventListener("change",()=>{data.start=start();render()});
-$("exportFinance").addEventListener("click",()=>{if(!data)return;const rows=[...data.payments.map(x=>({type:"customer_payment",date:x.paid_at||x.created_at,status:x.status,reference:x.reference||"",amount:x.status==="verified"?x.amount:0})),...data.expenses.map(x=>({type:"expense",date:x.expense_date,status:"recorded",reference:x.reference||x.description,amount:-Number(x.amount)})),...data.supplierPayments.map(x=>({type:"supplier_payment",date:x.paid_at,status:"recorded",reference:x.reference||"",amount:-Number(x.amount)}))];OmniBizExport.csv("omnibiz-finance.csv",rows)});
+$("exportFinance").addEventListener("click",()=>{if(!data)return;const rows=[...data.payments.map(x=>({type:"customer_payment",date:x.paid_at||x.created_at,status:x.status,reference:x.reference||"",amount:x.status==="verified"?x.amount:0})),...data.expenses.map(x=>({type:"expense",date:x.expense_date,status:"recorded",reference:x.reference||x.description,amount:-Number(x.amount)})),...data.supplierPayments.map(x=>({type:"supplier_payment",date:x.paid_at,status:x.reversed_at?"reversed":"recorded",reference:x.reference||"",amount:x.reversed_at?0:-Number(x.amount),original_amount:Number(x.amount),reversal_reason:x.reversal_reason||""}))];OmniBizExport.csv("omnibiz-finance.csv",rows)});
 load().catch(e=>{$("financeNotice").textContent="Could not load finance: "+e.message});
 })();
