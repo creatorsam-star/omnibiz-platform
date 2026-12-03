@@ -25,7 +25,12 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400); }
   const reference = typeof body.reference === "string" ? body.reference.trim() : "";
   if (!/^OBW-[A-F0-9]{32}$/.test(reference)) return reply({ error: "Invalid deposit reference." }, 400);
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Explicitly forward the service-role JWT so Postgres receives the
+  // service_role claim required by the restricted wallet-credit RPC.
+  const admin = createClient(url, service, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: "Bearer " + service } },
+  });
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.id));
   const keyHash = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
   const { data: allowed, error: rateError } = await admin.rpc("consume_edge_rate_limit", {
