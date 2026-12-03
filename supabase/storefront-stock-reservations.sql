@@ -91,6 +91,8 @@ begin
  for expired_order in
   select r.order_id from public.stock_reservations r join public.orders o on o.id=r.order_id
   where r.status='reserved' and r.expires_at<=now() and o.status='pending'
+   -- Cash-on-delivery orders must not auto-expire while the customer awaits delivery.
+   and not exists(select 1 from public.payment_records pr where pr.order_id=r.order_id and pr.method='cash')
    and r.id=(select r2.id from public.stock_reservations r2 where r2.order_id=r.order_id and r2.status='reserved' and r2.expires_at<=now() order by r2.id limit 1)
   order by r.order_id for update of r skip locked
  loop
