@@ -240,3 +240,8 @@ end;
 $func$;
 revoke all on function public.subscribe_business_with_wallet(uuid,text) from public,anon;
 grant execute on function public.subscribe_business_with_wallet(uuid,text) to authenticated;
+
+
+-- Published monthly plan prices: USD reference converted to fixed NGN prices.
+update public.subscription_plans set monthly_price_minor=280000,currency='NGN',updated_at=now() where code='starter';
+update public.subscription_plans set monthly_price_minor=420000,currency='NGN',updated_at=now() where code='growth';
