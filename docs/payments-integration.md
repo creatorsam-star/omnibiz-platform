@@ -124,8 +124,8 @@ No real-money or live-mode end-to-end wallet test has been performed in this dev
 - The customer portal (version 13) groups order and support history by the verified sign-in email and store, so repeated checkouts do not fragment a customer's order history across duplicate CRM rows. Product reviews are accepted only for completed orders belonging to that verified email. Customer profiles are matched by escaped email patterns.
 - Storefront checkout now reuses an existing customer profile in the same store when the email matches, reducing duplicate CRM records.
 - Premium wallet subscriptions synchronize the workspace's AI daily allowance and plan code. Starter/Growth limits are enforced for new team invitations and invitation acceptance.
-- Paid plans expire after one prepaid month and do not auto-renew. When an authenticated workspace action refreshes entitlements after expiry, the workspace returns to Free and its daily AI allowance is reset to the Free plan allowance.
-- Starter and Growth prices remain unset pending an explicit pricing decision; paid checkout stays disabled until prices are configured.
+- Paid plans expire after one prepaid month and do not auto-renew. To avoid double charges, changing to another paid plan is blocked until the current prepaid period ends. When an authenticated workspace action refreshes entitlements after expiry, the workspace returns to Free and its daily AI allowance is reset to the Free plan allowance.
+- Free includes 5 daily AI credits and up to 2 team members; Starter includes 25 daily AI credits and up to 5 team members; Growth includes 100 daily AI credits with no fixed team-member cap. Starter and Growth prices remain unset pending an explicit pricing decision; paid checkout stays disabled until prices are configured.
 
 
 - Wallet top-up initialization requires a confirmed customer email and is rate-limited to five attempts per minute per account.
