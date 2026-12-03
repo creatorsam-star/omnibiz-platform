@@ -11,6 +11,7 @@
   user=session.user;$("walletStatus").textContent="● Secure account";
   await refresh();
   await verifyReturnedDeposit();
+  await verifyPendingDeposits();
  }
  async function verifyReturnedDeposit(){
   const params=new URLSearchParams(location.search);
@@ -41,6 +42,20 @@
   }finally{
    button.disabled=false;
   }
+ }
+ async function verifyPendingDeposits(){
+  try{
+   const {data:pending,error}=await client.from("customer_wallet_topups")
+    .select("reference,status").eq("status","pending").order("created_at",{ascending:false}).limit(5);
+   if(error)throw error;
+   let credited=false;
+   for(const item of pending||[]){
+    const {data,error:verifyError}=await client.functions.invoke("wallet-topup-verify",{body:{reference:item.reference}});
+    if(verifyError)continue;
+    if(data?.status==="paid"||data?.verified)credited=true;
+   }
+   if(credited){say("A previously pending Paystack payment has been confirmed and credited.");await refresh();}
+  }catch(error){console.warn("Pending wallet reconciliation could not finish:",error);}
  }
  async function refresh(){
   const [{data:wallet,error:we},{data:tx,error:te},{data:topups,error:tu}]=await Promise.all([
