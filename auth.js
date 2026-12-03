@@ -9,7 +9,7 @@
   function setMessage(text) { message.textContent = text; }
   function safeNext(value) {
     if (String(value || "") === "wallet.html") return "wallet.html";
-    const storeMatch = String(value || "").match(/^store\\.html\\?shop=([a-z0-9-]{3,40})$/);
+    const storeMatch = String(value || "").match(/^store\.html\?shop=([a-z0-9-]{3,40})$/);
     if (storeMatch) return "store.html?shop=" + storeMatch[1];
     const match = String(value || "").match(/^join-team\.html\?token=([a-f0-9]{64})$/);
     return match ? "join-team.html?token=" + match[1] : "";
