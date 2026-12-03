@@ -18,8 +18,8 @@ Deno.serve(async(req:Request)=>{
  if(!order||!order.customer_confirmed_at)return reply({error:"You can rate the seller only after confirming successful delivery."},403);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
  const tokenHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
- const {data:stored,error:tokenError}=await db.schema("private").from("order_confirmation_tokens").select("token_hash,expires_at,consumed_at").eq("order_id",order.id).maybeSingle();
- if(tokenError||!stored||stored.token_hash!==tokenHash||!stored.consumed_at||new Date(stored.expires_at).getTime()<Date.now())return reply({error:"Use the private delivery-confirmation link for this order."},403);
+ const {data:validToken,error:tokenError}=await db.rpc("validate_order_seller_review_token",{target_order:order.id,target_hash:tokenHash});
+ if(tokenError||!validToken)return reply({error:"Use the private delivery-confirmation link for this order."},403);
  const {data:existing,error:existingError}=await db.from("seller_reviews").select("id").eq("order_id",order.id).maybeSingle();
  if(existingError)return reply({error:"Could not check your previous review."},500);
  if(existing)return reply({message:"You have already rated this seller. Thank you!"},200);
