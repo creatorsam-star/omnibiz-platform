@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { notifyMarketplaceDispute } from "../_shared/marketplace-dispute-notifications.ts";
+import { notifyMarketplaceDispute } from "./notify.ts";
 
 const BUCKET = "marketplace-dispute-evidence";
 const MAX_BYTES = 10 * 1024 * 1024;
