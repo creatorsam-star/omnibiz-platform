@@ -46,7 +46,8 @@
     shown.forEach((p) => {
       const card = document.createElement("article"); card.className = "market-product-card";
       const link = document.createElement("a"); link.className = "market-product-image"; link.href = "store.html?shop=" + encodeURIComponent(p.seller_slug);
-      if (p.image_url) { const img = document.createElement("img"); img.src = p.image_url; img.alt = safeText(p.name); img.loading = "lazy"; link.append(img); }
+      const gallery=[...(p.image_urls||[]),...(p.image_url?[p.image_url]:[])].filter((v,i,a)=>v&&a.indexOf(v)===i);
+      if (gallery.length) { const img = document.createElement("img"); img.src = gallery[0]; img.alt = safeText(p.name); img.loading = "lazy"; link.append(img); }
       else { const placeholder = document.createElement("span"); placeholder.textContent = "🛍️"; link.append(placeholder); }
       const details = document.createElement("div"); details.className = "market-product-info";
       const category = document.createElement("span"); category.className = "market-product-category"; category.textContent = safeText(p.category);
@@ -55,9 +56,10 @@
       if (p.seller_profile_slug) { const sellerLink = document.createElement("a"); sellerLink.href = "profile.html?slug=" + encodeURIComponent(p.seller_profile_slug); sellerLink.textContent = "Sold by " + safeText(p.seller_name); seller.append(sellerLink); }
       else seller.textContent = "Sold by " + safeText(p.seller_name);
       const price = document.createElement("strong"); price.className = "market-product-price"; price.textContent = formatMoney(p.price,p.currency);
+      const colours = document.createElement("small"); colours.className = "market-product-colours"; colours.textContent = Array.isArray(p.colors)&&p.colors.length ? "Colours: "+p.colors.join(", ") : "";
       const stock = document.createElement("small"); stock.className = p.in_stock ? "market-in-stock" : "market-out-stock"; stock.textContent = p.in_stock ? "In stock" : "Out of stock";
       const action = document.createElement("a"); action.className = "market-view-button"; action.href = link.href; action.textContent = "View in store";
-      details.append(category,name,seller,price,stock,action); card.append(link,details); grid.append(card);
+      details.append(category,name,seller,price,colours,stock,action); card.append(link,details); grid.append(card);
     });
   }
   function syncSearch(value) {
