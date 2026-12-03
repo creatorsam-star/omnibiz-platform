@@ -55,3 +55,26 @@ export async function verifyPaystackSignature(
     /^[a-f0-9]{128}$/.test(signature) && safeEqual(expected, signature)
   );
 }
+
+
+/** Verify the deprecated X-Paystack-Signature header while the Paystack secret key remains active. */
+export async function verifyLegacyPaystackSignature(
+  raw: string,
+  header: string,
+  secretKey: string,
+): Promise<boolean> {
+  if (!header || !secretKey || !/^[a-f0-9]{128}$/i.test(header)) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secretKey),
+    { name: "HMAC", hash: "SHA-512" },
+    false,
+    ["sign"],
+  );
+  const expected = hex(await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(raw),
+  ));
+  return safeEqual(expected, header.toLowerCase());
+}
