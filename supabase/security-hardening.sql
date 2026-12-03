@@ -8,7 +8,7 @@ revoke insert, update, delete on public.business_members from authenticated;
 grant select on public.business_members to authenticated;
 
 create or replace function public.protect_owner_membership()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 declare owner_user uuid;
 begin
   if tg_op = 'DELETE' then
