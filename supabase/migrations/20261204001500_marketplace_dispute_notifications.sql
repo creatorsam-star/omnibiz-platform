@@ -23,3 +23,26 @@ alter table public.notification_events
 
 create index if not exists notification_events_business_created_idx
   on public.notification_events (business_id, created_at desc);
+
+create or replace function public.save_marketplace_dispute_notification_preference(
+  target_business uuid,
+  enabled boolean
+) returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null or not public.has_business_role(target_business,array['owner','admin']) then
+    raise exception 'Owner or admin access required';
+  end if;
+  insert into public.notification_preferences(business_id,email_marketplace_disputes)
+  values(target_business,enabled)
+  on conflict (business_id) do update
+    set email_marketplace_disputes=excluded.email_marketplace_disputes,
+        updated_at=now();
+  return true;
+end;
+$function$;
+revoke all on function public.save_marketplace_dispute_notification_preference(uuid,boolean) from public,anon;
+grant execute on function public.save_marketplace_dispute_notification_preference(uuid,boolean) to authenticated;
