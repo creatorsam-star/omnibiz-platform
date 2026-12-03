@@ -126,6 +126,10 @@
         : "☆☆☆☆☆ · No reviews yet";
       rating.classList.add("store-rating-stars");
       card.append(cat, title, desc, price, rating);
+      const views = document.createElement("small");
+      views.className = "store-stock";
+      views.textContent = Number(product.view_count || 0).toLocaleString() + " views";
+      card.append(views);
 
       for (const review of (product.recent_reviews || [])) {
         const quote = document.createElement("blockquote");
