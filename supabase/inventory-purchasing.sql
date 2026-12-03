@@ -128,3 +128,29 @@ drop trigger if exists purchase_orders_header_validate on public.purchase_orders
 create trigger purchase_orders_header_validate before insert or update on public.purchase_orders for each row execute function public.validate_purchase_order_header();
 revoke all on function public.validate_purchase_order_header() from public,anon,authenticated;
 -- The browser cannot set purchase-order status to received: UPDATE is intentionally not granted.
+
+
+-- Atomic purchase-order creation: never leave an empty header if its item fails.
+create or replace function public.create_purchase_order_with_item(
+ p_business_id uuid,p_supplier_id uuid,p_product_id uuid,p_quantity integer,p_unit_cost numeric,p_notes text default null
+)
+returns table(purchase_order_id uuid,purchase_order_reference text)
+language plpgsql security definer set search_path=''
+as $function$
+declare actor uuid:=auth.uid(); new_order_id uuid; new_reference text;
+begin
+ if actor is null then raise exception 'Authentication required'; end if;
+ if not public.has_business_role(p_business_id,array['owner','admin','staff']) then raise exception 'You do not have permission to create purchase orders for this workspace'; end if;
+ if p_quantity is null or p_quantity<1 or p_quantity>100000 then raise exception 'Quantity must be between 1 and 100000'; end if;
+ if p_unit_cost is null or p_unit_cost<0 or p_unit_cost>999999999999 then raise exception 'Enter a valid non-negative unit cost'; end if;
+ if p_notes is not null and char_length(p_notes)>300 then raise exception 'Notes must be 300 characters or fewer'; end if;
+ if not exists(select 1 from public.suppliers s where s.id=p_supplier_id and s.business_id=p_business_id) then raise exception 'Supplier does not belong to this workspace'; end if;
+ if not exists(select 1 from public.products p where p.id=p_product_id and p.business_id=p_business_id) then raise exception 'Product does not belong to this workspace'; end if;
+ new_reference:='PO-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,16));
+ insert into public.purchase_orders(business_id,supplier_id,reference,status,notes,created_by) values(p_business_id,p_supplier_id,new_reference,'ordered',nullif(btrim(p_notes),''),actor) returning id into new_order_id;
+ insert into public.purchase_order_items(purchase_order_id,product_id,quantity,unit_cost) values(new_order_id,p_product_id,p_quantity,round(p_unit_cost,2));
+ return query select new_order_id,new_reference;
+end;
+$function$;
+revoke all on function public.create_purchase_order_with_item(uuid,uuid,uuid,integer,numeric,text) from public,anon;
+grant execute on function public.create_purchase_order_with_item(uuid,uuid,uuid,integer,numeric,text) to authenticated;
