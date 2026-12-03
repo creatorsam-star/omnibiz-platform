@@ -79,3 +79,6 @@ grant execute on function public.create_team_invitation(uuid,text,text) to authe
 grant execute on function public.accept_team_invitation(text) to authenticated;
 grant execute on function public.list_team_members(uuid) to authenticated;
 grant execute on function public.list_team_invitations(uuid) to authenticated;
+
+-- Team invitation creation and acceptance enforce the current subscription member limit.
+-- Updated function definitions are maintained in the live database and in the subscription entitlement migration.
