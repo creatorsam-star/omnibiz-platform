@@ -16,7 +16,7 @@ Deno.serve(async (req: Request) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY");
   if (!url || !anon || !service || !paystackKey) return reply({ error: "Payment verification is not configured." }, 503);
   const auth = req.headers.get("Authorization") || "";
-  const token = auth.replace(/^Bearer\\s+/i, "");
+  const token = auth.replace(/^Bearer\s+/i, "");
   if (!token || token === auth) return reply({ error: "Sign in to verify this deposit." }, 401);
   const userClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: { user }, error: authError } = await userClient.auth.getUser(token);
