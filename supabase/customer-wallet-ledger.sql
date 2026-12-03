@@ -209,3 +209,34 @@ end;
 $func$;
 revoke all on function public.debit_customer_wallet(bigint,text,uuid,text) from public,anon;
 grant execute on function public.debit_customer_wallet(bigint,text,uuid,text) to authenticated;
+
+
+-- Wallet subscription purchase also provisions the selected AI daily allowance.
+create or replace function public.subscribe_business_with_wallet(p_business_id uuid,p_plan_code text)
+returns table(invoice_id uuid,amount_minor bigint,new_balance_minor bigint,period_end timestamptz)
+language plpgsql security definer set search_path='' as $func$
+declare v_user uuid:=auth.uid(); v_price bigint; v_currency text; v_subscription_id uuid; v_invoice uuid; v_reference text; v_end timestamptz; v_balance bigint; v_current_plan text; v_current_end timestamptz; v_daily integer;
+begin
+ if v_user is null then raise exception 'Authentication required'; end if;
+ if p_business_id is null or p_plan_code is null then raise exception 'Business and plan are required'; end if;
+ if not public.has_business_role(p_business_id,array['owner','admin']) then raise exception 'Only workspace owners or admins can subscribe'; end if;
+ select monthly_price_minor,currency,daily_ai_credits into v_price,v_currency,v_daily from public.subscription_plans where code=p_plan_code and is_public=true;
+ if not found or v_price is null or v_price<=0 then raise exception 'This premium plan is not available for purchase yet'; end if;
+ if v_currency<>'NGN' then raise exception 'Unsupported subscription currency'; end if;
+ select id,plan_code,current_period_end into v_subscription_id,v_current_plan,v_current_end from public.business_subscriptions where business_id=p_business_id for update;
+ if v_subscription_id is null then raise exception 'Workspace subscription is missing'; end if;
+ if v_current_plan=p_plan_code and v_current_end>now() then raise exception 'This plan is already active for your workspace'; end if;
+ insert into public.customer_wallets(user_id) values(v_user) on conflict(user_id) do nothing;
+ select balance_minor into v_balance from public.customer_wallets where user_id=v_user for update;
+ if v_balance<v_price then raise exception 'Insufficient wallet balance'; end if;
+ v_end:=now()+interval '1 month'; v_reference:='OMNI-SUB-'||replace(gen_random_uuid()::text,'-','');
+ v_balance:=public.debit_customer_wallet(v_price,'OMNI-WALLET-'||v_reference,null,'OmniBiz premium subscription: '||p_plan_code);
+ insert into public.subscription_invoices(business_id,subscription_id,plan_code,amount_minor,currency,status,provider,provider_reference,period_start,period_end,paid_at) values(p_business_id,v_subscription_id,p_plan_code,v_price,'NGN','paid','wallet',v_reference,now(),v_end,now()) returning id into v_invoice;
+ update public.business_subscriptions set plan_code=p_plan_code,status='active',current_period_start=now(),current_period_end=v_end,cancel_at_period_end=false,provider='wallet',provider_customer_id=v_user::text,provider_subscription_id=null,updated_at=now() where id=v_subscription_id;
+ insert into public.ai_credit_wallets(business_id,plan_code,subscription_status,daily_allowance,current_period_end,provider,provider_customer_id,provider_subscription_id) values(p_business_id,p_plan_code,'active',v_daily,v_end,'wallet',v_user::text,null)
+ on conflict(business_id) do update set plan_code=excluded.plan_code,subscription_status='active',daily_allowance=excluded.daily_allowance,current_period_end=excluded.current_period_end,provider='wallet',provider_customer_id=excluded.provider_customer_id,provider_subscription_id=null,updated_at=now();
+ return query select v_invoice,v_price,v_balance,v_end;
+end;
+$func$;
+revoke all on function public.subscribe_business_with_wallet(uuid,text) from public,anon;
+grant execute on function public.subscribe_business_with_wallet(uuid,text) to authenticated;
