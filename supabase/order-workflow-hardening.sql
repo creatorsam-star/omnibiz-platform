@@ -152,3 +152,116 @@ $$;
 
 revoke all on function public.adjust_product_stock(uuid, integer) from public, anon;
 grant execute on function public.adjust_product_stock(uuid, integer) to authenticated;
+
+
+-- Preserve customer order, support, review and loyalty history on deletion.
+create or replace function public.protect_customer_history_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.orders where customer_id = old.id)
+     or exists (select 1 from public.support_tickets where customer_id = old.id)
+     or exists (select 1 from public.product_reviews where customer_id = old.id)
+     or exists (select 1 from public.customer_loyalty_accounts where customer_id = old.id)
+     or exists (select 1 from public.customer_loyalty_ledger where customer_id = old.id) then
+    raise exception 'Customer has order, support, review or loyalty history and cannot be deleted';
+  end if;
+  return old;
+end;
+$$;
+
+drop trigger if exists protect_customer_history_delete on public.customers;
+create trigger protect_customer_history_delete
+before delete on public.customers
+for each row execute function public.protect_customer_history_delete();
+revoke all on function public.protect_customer_history_delete() from public, anon, authenticated;
+
+-- A purchase order may only be marked received through receive_purchase_order().
+create or replace function public.guard_purchase_order_lifecycle()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'Purchase orders are retained for audit history; cancel instead of deleting';
+  end if;
+  if old.status in ('received','cancelled')
+     and to_jsonb(new) is distinct from to_jsonb(old) then
+    raise exception 'Received or cancelled purchase orders are locked';
+  end if;
+  if new.status = 'received' and old.status is distinct from 'received'
+     and coalesce(current_setting('omnibiz.receive_purchase_order', true), '') <> 'on' then
+    raise exception 'Use the secure receive purchase order action to receive stock';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_purchase_order_lifecycle on public.purchase_orders;
+create trigger guard_purchase_order_lifecycle
+before update or delete on public.purchase_orders
+for each row execute function public.guard_purchase_order_lifecycle();
+revoke all on function public.guard_purchase_order_lifecycle() from public, anon, authenticated;
+
+drop policy if exists "Editors delete purchase orders" on public.purchase_orders;
+revoke delete on table public.purchase_orders from public, anon, authenticated;
+
+-- Receiving updates stock, weighted cost, received quantities and movement
+-- history in one transaction. The transaction-local flag is set only here.
+create or replace function public.receive_purchase_order(p_purchase_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare po record; line record; new_stock integer; received_count integer:=0;
+begin
+ if auth.uid() is null then raise exception 'Authentication required'; end if;
+ select p.* into po from public.purchase_orders p where p.id=p_purchase_order_id for update;
+ if po.id is null or not public.has_business_role(po.business_id,array['owner','admin','staff']) then
+   raise exception 'Purchase order not found or access denied';
+ end if;
+ if po.status='received' then return jsonb_build_object('ok',true,'already_received',true); end if;
+ if po.status<>'ordered' then raise exception 'Only ordered purchase orders can be received'; end if;
+ for line in
+   select poi.*,pr.stock,pr.cost_price
+   from public.purchase_order_items poi
+   join public.products pr on pr.id=poi.product_id
+   where poi.purchase_order_id=po.id
+   order by poi.product_id
+   for update of pr
+ loop
+  if line.received_quantity<>0 then
+    raise exception 'Purchase order contains previously received quantities';
+  end if;
+  update public.products pr set
+    stock=pr.stock+line.quantity,
+    cost_price=case
+      when pr.cost_price is null then line.unit_cost
+      when pr.stock=0 then line.unit_cost
+      else round(((pr.stock*pr.cost_price)+(line.quantity*line.unit_cost))/(pr.stock+line.quantity),2)
+    end,
+    updated_at=now()
+  where pr.id=line.product_id and pr.business_id=po.business_id
+  returning pr.stock into new_stock;
+  if new_stock is null then raise exception 'Product does not belong to this business'; end if;
+  update public.purchase_order_items set received_quantity=line.quantity where id=line.id;
+  insert into public.inventory_movements(
+    business_id,product_id,movement_type,quantity_change,unit_cost,
+    reference_type,reference_id,note,created_by
+  ) values(
+    po.business_id,line.product_id,'purchase',line.quantity,line.unit_cost,
+    'purchase_order',po.id,'Stock received against '||po.reference,auth.uid()
+  );
+  received_count:=received_count+1;
+ end loop;
+ if received_count=0 then raise exception 'Purchase order has no line items'; end if;
+ perform set_config('omnibiz.receive_purchase_order','on',true);
+ update public.purchase_orders set status='received',received_at=now() where id=po.id;
+ return jsonb_build_object('ok',true,'lines_received',received_count);
+end;
+$$;
