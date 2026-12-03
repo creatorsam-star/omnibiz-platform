@@ -5,6 +5,7 @@ function cell(tr,value){const td=document.createElement("td");td.textContent=val
 function card(title,value){const el=document.createElement("article");el.className="billing-card";const label=document.createElement("span"),strong=document.createElement("strong");label.textContent=title;strong.textContent=value;el.append(label,strong);return el}
 async function start(){
  const ctx=await OmniBizCloud.requireContext(),c=ctx.client,b=ctx.business.id;
+ const {error:entitlementError}=await c.rpc("claim_daily_ai_credits",{p_business_id:b});if(entitlementError)throw entitlementError;
  const [sub,plans,invoices,wallet,products,orders,customers,members]=await Promise.all([
  c.from("business_subscriptions").select("id,business_id,plan_code,status,current_period_start,current_period_end,cancel_at_period_end,provider").eq("business_id",b).maybeSingle(),
  c.from("subscription_plans").select("code,name,description,currency,monthly_price_minor,daily_ai_credits,max_team_members,features,sort_order").eq("is_public",true).order("sort_order"),
