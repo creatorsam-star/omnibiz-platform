@@ -10,6 +10,35 @@
   if(!session){$("walletStatus").textContent="Sign in required";$("walletRows").innerHTML='<tr><td colspan="4">Please <a href="auth.html?mode=login&next=wallet.html">sign in</a> to access your wallet.</td></tr>'; $("depositButton").disabled=true;return;}
   user=session.user;$("walletStatus").textContent="● Secure account";
   await refresh();
+  await verifyReturnedDeposit();
+ }
+ async function verifyReturnedDeposit(){
+  const params=new URLSearchParams(location.search);
+  const reference=params.get("reference")||params.get("trxref");
+  if(!reference)return;
+  if(!/^OBW-[A-F0-9]{32}$/.test(reference)){say("The payment return reference is invalid. Your wallet has not been changed.");return;}
+  const button=$("depositButton");
+  button.disabled=true;
+  say("Checking payment securely with Paystack…");
+  try{
+   const {data,error}=await client.functions.invoke("wallet-topup-verify",{body:{reference}});
+   if(error)throw error;
+   if(data?.status==="paid"||data?.verified){
+    say("Payment confirmed. Your wallet balance has been updated.");
+   }else if(data?.status==="failed"){
+    say("Paystack reports that this payment failed. No wallet credit was made.");
+   }else{
+    say(data?.message||"Payment is not confirmed yet. Your wallet will only be credited after Paystack confirms it.");
+   }
+   await refresh();
+   params.delete("reference");params.delete("trxref");
+   const query=params.toString();
+   history.replaceState({},document.title,location.pathname+(query?"?"+query:"")+location.hash);
+  }catch(err){
+   say(err.message||"Could not verify the payment yet. Refresh this page to try again.");
+  }finally{
+   button.disabled=false;
+  }
  }
  async function refresh(){
   const [{data:wallet,error:we},{data:tx,error:te},{data:topups,error:tu}]=await Promise.all([
@@ -40,7 +69,5 @@
    location.href=result.authorization_url;
   }catch(err){say(err.message||"Deposit could not be started.");button.disabled=false;button.textContent="Continue to secure payment";}
  });
- const params=new URLSearchParams(location.search);
- if(params.has("reference")){say("Payment submitted. Your wallet will update after Paystack confirms it.");setTimeout(()=>refresh().catch(()=>{}),2500);setTimeout(()=>refresh().catch(()=>{}),7000);}
  setup().catch(e=>{ $("walletStatus").textContent="Connection issue";say(e.message||"Could not load wallet.");});
 })();
