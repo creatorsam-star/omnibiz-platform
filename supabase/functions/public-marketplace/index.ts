@@ -19,13 +19,15 @@ Deno.serve(async (req: Request) => {
 
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: businesses, error: businessError } = await db.from("businesses")
-    .select("id,name,currency,storefront_slug,storefront_enabled")
+    .select("id,owner_id,name,currency,storefront_slug,storefront_enabled")
     .eq("storefront_enabled", true)
     .not("storefront_slug", "is", null)
     .limit(500);
   if (businessError) return respond({ error: "Could not load marketplace sellers" }, 500);
   if (!businesses?.length) return respond({ products: [], categories: [] });
 
+  const { data: profiles } = await db.from("profiles").select("id,public_slug,avatar_url").in("id", businesses.map((seller) => seller.owner_id));
+  const profileByOwner = new Map((profiles || []).map((profile) => [profile.id, profile]));
   const sellerById = new Map(businesses.map((seller) => [seller.id, seller]));
   const { data: products, error: productError } = await db.from("products")
     .select("id,business_id,name,description,price,stock,category,image_url")
