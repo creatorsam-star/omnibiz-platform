@@ -305,7 +305,7 @@
       const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
       if (payload.payment_method === "wallet") {
         const {data:{session}} = await authClient.auth.getSession();
-        if (!session) { location.href = "auth.html?mode=login"; throw new Error("Sign in, then return to your cart to pay with your OmniBiz wallet."); }
+        if (!session) { location.href = "auth.html?mode=login&next=wallet.html"; throw new Error("Sign in, then return to your cart to pay with your OmniBiz wallet."); }
         headers.Authorization = "Bearer " + session.access_token;
       }
       const response = await fetch(base + "/functions/v1/create-storefront-order", {
