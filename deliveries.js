@@ -18,6 +18,11 @@
   title.append(el("div","delivery-meta","Phone: "+(o.customers?.phone||"Not provided")+" · Placed: "+new Date(o.created_at).toLocaleDateString()));
   head.append(title,el("span","status",o.customer_confirmed_at?"SUCCESSFUL · CUSTOMER CONFIRMED":String(o.delivery_status||"pending").toUpperCase()));card.append(head);
   if(o.customer_confirmed_at){const confirmed=el("p","delivery-meta","Customer confirmed receipt: "+new Date(o.customer_confirmed_at).toLocaleString());confirmed.style.color="#067647";confirmed.style.fontWeight="700";card.append(confirmed)}else{card.append(el("p","delivery-meta","Order confirmation: Pending customer confirmation"))}
+  const trackingLink=el("a","delivery-meta","Open customer tracking page");
+  trackingLink.href="track-order.html?reference="+encodeURIComponent(o.reference);
+  trackingLink.target="_blank";trackingLink.rel="noopener noreferrer";
+  trackingLink.style.display="inline-block";trackingLink.style.marginTop="8px";
+  card.append(trackingLink);
   const fields=el("div","delivery-fields"),status=el("label",null,"Delivery status"),select=el("select");
   statuses.forEach(([v,l])=>{const op=el("option",null,l);op.value=v;op.selected=(o.delivery_status||"pending")===v;select.append(op)});select.disabled=!!o.customer_confirmed_at;status.append(select);
   const courier=field("Courier / delivery partner",o.courier_name),tracking=field("Tracking code",o.tracking_code),address=field("Delivery address",o.delivery_address,"text",true),note=field("Delivery note",o.delivery_note,"textarea",true);
