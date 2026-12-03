@@ -48,7 +48,8 @@ Deno.serve(async (req: Request) => {
     .eq("owner_id", profile.id).order("created_at", { ascending: true }).limit(1).maybeSingle();
 
   let products: any[] = [];
-  if (business) {
+  // Only expose seller products when the storefront is explicitly public and enabled.
+  if (business?.storefront_enabled && business.storefront_slug) {
     const { data, error } = await db.from("products")
       .select("id,name,description,price,stock,category,image_url,created_at")
       .eq("business_id", business.id).eq("is_active", true).eq("is_published", true)
