@@ -35,18 +35,20 @@ Deno.serve(async (req: Request) => {
   if (!allowed) return reply({ error: "Too many attempts. Please wait a minute." }, 429);
 
   let reference = "";
+  let confirmationToken = "";
   if (req.method === "GET") {
     reference = new URL(req.url).searchParams.get("reference")?.trim().toUpperCase() || "";
   } else {
     let body: any;
     try { body = await req.json(); } catch { return reply({ error: "Invalid request." }, 400); }
     reference = typeof body?.reference === "string" ? body.reference.trim().toUpperCase() : "";
+    confirmationToken = typeof body?.confirmation_token === "string" ? body.confirmation_token.trim().toLowerCase() : "";
   }
   if (!/^OB-[A-F0-9]{20}$/.test(reference)) return reply({ error: "Enter a valid order reference." }, 400);
 
   if (req.method === "POST") {
     const { data: order, error } = await db.from("orders")
-      .select("id,business_id,reference,status,delivery_status,customer_confirmed_at")
+      .select("id,reference,status,delivery_status,customer_confirmed_at")
       .eq("reference", reference).maybeSingle();
     if (error) return reply({ error: "Could not confirm this delivery right now." }, 500);
     if (!order) return reply({ error: "Order not found." }, 404);
@@ -56,32 +58,19 @@ Deno.serve(async (req: Request) => {
     if (order.delivery_status !== "delivered") {
       return reply({ error: "You can confirm receipt after the seller marks this order as delivered." }, 409);
     }
-
-    const confirmedAt = new Date().toISOString();
-    const { data: updated, error: updateError } = await db.from("orders")
-      .update({ customer_confirmed_at: confirmedAt, status: "completed" })
-      .eq("id", order.id).eq("business_id", order.business_id)
-      .eq("delivery_status", "delivered").is("customer_confirmed_at", null)
-      .select("customer_confirmed_at").maybeSingle();
-    if (updateError) return reply({ error: "Could not save your confirmation. Please try again." }, 500);
-    if (!updated) {
-      const { data: latest } = await db.from("orders").select("customer_confirmed_at")
-        .eq("id", order.id).maybeSingle();
-      if (latest?.customer_confirmed_at) {
-        return reply({ confirmed: true, already_confirmed: true, confirmed_at: latest.customer_confirmed_at });
-      }
-      return reply({ error: "This order is not ready for confirmation." }, 409);
+    if (!/^[a-f0-9]{64}$/.test(confirmationToken)) {
+      return reply({ error: "Use the private customer confirmation link provided after checkout." }, 403);
     }
-
-    const { error: activityError } = await db.from("order_activity").insert({
-      business_id: order.business_id,
-      order_id: order.id,
-      event_type: "other",
-      description: "Customer confirmed successful delivery",
-      metadata: { confirmed_at: confirmedAt, source: "customer_order_tracking" },
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(confirmationToken));
+    const tokenHash = [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    const { data: confirmedAt, error: confirmError } = await db.rpc("confirm_order_delivery_with_token", {
+      target_order: order.id,
+      target_hash: tokenHash,
     });
-    if (activityError) console.error("Could not write delivery confirmation activity", activityError.message);
-    return reply({ confirmed: true, confirmed_at: updated.customer_confirmed_at, seller_notified: !activityError });
+    if (confirmError) {
+      return reply({ error: "This private confirmation link is invalid, expired or already used." }, 403);
+    }
+    return reply({ confirmed: true, confirmed_at: confirmedAt, seller_notified: true });
   }
 
   const { data, error } = await db.from("orders")
