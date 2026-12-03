@@ -186,37 +186,45 @@ Deno.serve(async (req: Request) => {
     }, 404);
   }
 
-  const accounts = [];
+  const groups = new Map<string, any[]>();
   for (const customer of customers) {
+    const group = groups.get(customer.business_id) || [];
+    group.push(customer);
+    groups.set(customer.business_id, group);
+  }
+
+  const accounts = [];
+  for (const [businessId, group] of groups) {
+    const customerIds = group.map((customer: any) => customer.id);
     const [
       { data: business, error: businessError },
       { data: orders, error: ordersError },
-      { data: wallet, error: walletError },
-      { data: ledger, error: ledgerError },
+      { data: loyaltyRows, error: walletError },
+      { data: ledgerRows, error: ledgerError },
       { data: supportTickets, error: supportError },
     ] = await Promise.all([
       admin.from("businesses").select("name,storefront_slug,currency")
-        .eq("id", customer.business_id).maybeSingle(),
+        .eq("id", businessId).maybeSingle(),
       admin.from("orders")
         .select("id,reference,status,total,created_at,order_items(id,item_name,quantity,unit_price,product_id)")
-        .eq("business_id", customer.business_id)
-        .eq("customer_id", customer.id)
+        .eq("business_id", businessId)
+        .in("customer_id", customerIds)
         .order("created_at", { ascending: false })
-        .limit(50),
+        .limit(100),
       admin.from("customer_loyalty_accounts")
         .select("points_balance,lifetime_points")
-        .eq("customer_id", customer.id).maybeSingle(),
+        .in("customer_id", customerIds),
       admin.from("customer_loyalty_ledger")
         .select("points,reason,created_at")
-        .eq("customer_id", customer.id)
-        .order("created_at", { ascending: false }).limit(20),
+        .in("customer_id", customerIds)
+        .order("created_at", { ascending: false }).limit(50),
       admin.from("support_tickets")
         .select("id,subject,description,status,priority,created_at,updated_at,support_ticket_messages(id,message,sender_type,is_public,created_at)")
-        .eq("business_id", customer.business_id)
-        .eq("customer_id", customer.id)
+        .eq("business_id", businessId)
+        .in("customer_id", customerIds)
         .eq("support_ticket_messages.is_public", true)
         .order("updated_at", { ascending: false })
-        .limit(30),
+        .limit(50),
     ]);
 
     if (businessError || ordersError || walletError || ledgerError || supportError) {
@@ -230,25 +238,32 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Some customer account information could not be loaded" }, 500);
     }
 
-    const ids = (orders || []).map((o: any) => o.id);
-    const { data: payments, error: paymentsError } = ids.length
+    const orderIds = (orders || []).map((order: any) => order.id);
+    const { data: payments, error: paymentsError } = orderIds.length
       ? await admin.from("payment_records")
         .select("order_id,status,method,paid_at")
-        .in("order_id", ids)
+        .in("order_id", orderIds)
       : { data: [], error: null };
     if (paymentsError) return reply({ error: "Could not load order payment information" }, 500);
 
     accounts.push({
-      business_id: customer.business_id,
-      customer: { id: customer.id, name: customer.name },
+      business_id: businessId,
+      customer: {
+        id: group[0].id,
+        name: group[0].name,
+        customer_profile_count: group.length,
+      },
       business,
       support_tickets: supportTickets || [],
-      orders: (orders || []).map((o: any) => ({
-        ...o,
-        payments: (payments || []).filter((p: any) => p.order_id === o.id),
+      orders: (orders || []).map((order: any) => ({
+        ...order,
+        payments: (payments || []).filter((payment: any) => payment.order_id === order.id),
       })),
-      loyalty: wallet || { points_balance: 0, lifetime_points: 0 },
-      ledger: ledger || [],
+      loyalty: {
+        points_balance: (loyaltyRows || []).reduce((sum: number, row: any) => sum + Number(row.points_balance || 0), 0),
+        lifetime_points: (loyaltyRows || []).reduce((sum: number, row: any) => sum + Number(row.lifetime_points || 0), 0),
+      },
+      ledger: ledgerRows || [],
     });
   }
 
