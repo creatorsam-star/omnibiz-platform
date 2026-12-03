@@ -8,6 +8,7 @@
 
   function setMessage(text) { message.textContent = text; }
   function safeNext(value) {
+    if (String(value || "") === "wallet.html") return "wallet.html";
     const match = String(value || "").match(/^join-team\.html\?token=([a-f0-9]{64})$/);
     return match ? "join-team.html?token=" + match[1] : "";
   }
