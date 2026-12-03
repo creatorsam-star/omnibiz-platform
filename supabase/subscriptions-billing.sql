@@ -116,7 +116,7 @@ begin
  if v_currency<>'NGN' then raise exception 'Unsupported subscription currency'; end if;
  select id,plan_code,current_period_end into v_subscription_id,v_current_plan,v_current_end from public.business_subscriptions where business_id=p_business_id for update;
  if v_subscription_id is null then raise exception 'Workspace subscription is missing'; end if;
- if v_current_plan=p_plan_code and v_current_end>now() then raise exception 'This plan is already active for your workspace'; end if;
+ if v_current_plan<>'free' and v_current_end is not null and v_current_end>now() then raise exception 'Your current paid plan remains active until %. Plan changes are available after it expires.',v_current_end; end if;
  insert into public.customer_wallets(user_id) values(v_user) on conflict(user_id) do nothing;
  select balance_minor into v_balance from public.customer_wallets where user_id=v_user for update;
  if v_balance<v_price then raise exception 'Insufficient wallet balance'; end if;
