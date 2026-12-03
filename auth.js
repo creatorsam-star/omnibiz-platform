@@ -125,7 +125,7 @@
         const phoneNumber = $("phone-number").value.trim();
         const age = Number($("age").value);
         if (!Number.isInteger(age) || age < 1 || age > 120) throw new Error("Enter a valid age between 1 and 120.");
-        if (phoneNumber.replace(/\\D/g, "").length < 7) throw new Error("Enter a valid phone number.");
+        if (phoneNumber.replace(/\D/g, "").length < 7) throw new Error("Enter a valid phone number.");
         localStorage.setItem("omnibiz-pending-business-name", businessName);
         const { data, error } = await client.auth.signUp({
           email,
