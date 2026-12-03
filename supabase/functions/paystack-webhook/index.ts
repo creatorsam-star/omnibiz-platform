@@ -59,7 +59,34 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: payment, error } = await admin.from("payment_records").select("id,business_id,order_id,amount,status").eq("reference", reference).in("status", ["pending", "verified"]).maybeSingle();
   if (error) return reply({ error: "Could not locate payment record" }, 500);
-  if (!payment) return reply({ received: true, ignored: true });
+  if (!payment) {
+    const { data: topup, error: topupError } = await admin.from("customer_wallet_topups")
+      .select("id,user_id,amount_minor,status,reference").eq("reference", reference).maybeSingle();
+    if (topupError) return reply({ error: "Could not locate wallet deposit" }, 500);
+    if (!topup) return reply({ received: true, ignored: true });
+    if (topup.status === "paid") return reply({ received: true, wallet_credited: true });
+    const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+      headers: { Authorization: `Bearer ${paystackKey}` }
+    });
+    const verified = await verifyResponse.json().catch(() => ({}));
+    const data = verified.data;
+    if (!verifyResponse.ok || !verified.status || data?.status !== "success" ||
+        data?.currency !== "NGN" || Number(data?.amount) !== Number(topup.amount_minor) ||
+        data?.reference !== reference) {
+      await admin.from("customer_wallet_topups").update({ status: "failed" }).eq("id", topup.id).eq("status", "pending");
+      return reply({ error: "Wallet deposit verification did not match the expected amount" }, 400);
+    }
+    const { error: creditError } = await admin.rpc("credit_customer_wallet", {
+      p_user_id: topup.user_id, p_amount_minor: topup.amount_minor,
+      p_reference: reference, p_description: "Paystack wallet deposit"
+    });
+    if (creditError) return reply({ error: "Payment verified but wallet credit failed; retry webhook" }, 500);
+    const { error: markError } = await admin.from("customer_wallet_topups")
+      .update({ status: "paid", paid_at: data.paid_at || new Date().toISOString() })
+      .eq("id", topup.id).eq("status", "pending");
+    if (markError) return reply({ error: "Wallet credited but deposit status update failed; retry webhook" }, 500);
+    return reply({ received: true, wallet_credited: true });
+  }
   const syncOrderAfterPayment = async () => {
     if (!payment.order_id) return null;
     const { data: order, error: readOrderError } = await admin.from("orders")
