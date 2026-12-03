@@ -10,6 +10,8 @@ create table if not exists public.ai_credit_wallets (
  provider text, provider_customer_id text, provider_subscription_id text,
  updated_at timestamptz not null default now()
 );
+alter table public.ai_credit_wallets drop constraint if exists ai_credit_wallets_plan_code_check;
+alter table public.ai_credit_wallets add constraint ai_credit_wallets_plan_code_check check(plan_code in ('free','starter','growth','pro','business'));
 create table if not exists public.ai_credit_ledger (
  id uuid primary key default gen_random_uuid(),
  business_id uuid not null references public.businesses(id) on delete cascade,
