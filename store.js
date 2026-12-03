@@ -2,6 +2,8 @@
   const $ = id => document.getElementById(id);
   const slug = new URLSearchParams(location.search).get("shop") || "";
   const cart = new Map();
+  const cartParts = key => { const i=key.indexOf("::"); return i<0?{id:key,color:""}:{id:key.slice(0,i),color:key.slice(i+2)}; };
+  const cartKeyFor = (id,color="") => id+"::"+color;
   const cartKey = "omnibiz-cart:" + slug;
   const config = window.OMNIBIZ_SUPABASE_CONFIG || {};
   const base = (config.url || "").replace(/\/$/, "");
@@ -21,7 +23,7 @@
 
   function subtotal() {
     return [...cart].reduce((sum, [id, qty]) => {
-      const product = products.find(item => item.id === id);
+      const product = products.find(item => item.id === cartParts(id).id);
       return sum + (product ? product.price * qty : 0);
     }, 0);
   }
@@ -30,26 +32,26 @@
     const box = $("cartItems");
     box.replaceChildren();
     for (const [id, qty] of cart) {
-      const product = products.find(item => item.id === id);
+      const parts=cartParts(id), product = products.find(item => item.id === parts.id);
       if (!product) continue;
       const row = document.createElement("div");
       row.className = "cart-row";
       const left = document.createElement("div");
       const name = document.createElement("strong");
       const detail = document.createElement("small");
-      name.textContent = product.name;
+      name.textContent = product.name + (parts.color ? " · "+parts.color : "");
       detail.textContent = money(product.price) + " each";
       left.append(name, detail);
       const controls = document.createElement("div");
       controls.className = "cart-controls";
       const minus = document.createElement("button");
       minus.type = "button"; minus.textContent = "−";
-      minus.onclick = () => change(id, -1);
+      minus.onclick = () => change(product.id, -1, parts.color);
       const count = document.createElement("span"); count.textContent = qty;
       const plus = document.createElement("button");
       plus.type = "button"; plus.textContent = "+";
       plus.disabled = qty >= 20 || qty >= product.stock;
-      plus.onclick = () => change(id, 1);
+      plus.onclick = () => change(product.id, 1, parts.color);
       controls.append(minus, count, plus);
       const right = document.createElement("div");
       right.style.textAlign = "right";
@@ -71,13 +73,12 @@
     $("checkoutButton").disabled = !cart.size || subtotal() <= 0;
   }
 
-  function change(id, delta) {
-    const product = products.find(item => item.id === id);
-    const qty = (cart.get(id) || 0) + delta;
-    if (qty <= 0) cart.delete(id);
-    else if (qty <= 20 && qty <= product.stock) cart.set(id, qty);
-    saveCart();
-    renderCart();
+  function change(id, delta, color="") {
+    const product = products.find(item => item.id === id), key=cartKeyFor(id,color);
+    const qty = (cart.get(key) || 0) + delta;
+    if (qty <= 0) cart.delete(key);
+    else if (qty <= 20 && qty <= product.stock) cart.set(key, qty);
+    saveCart(); renderCart();
   }
 
   function renderProducts() {
@@ -110,7 +111,8 @@
       card.className = "store-card";
       const cat = document.createElement("span");
       cat.className = "store-category"; cat.textContent = product.category;
-      if (product.image_url) { const photo = document.createElement("img"); photo.className = "store-product-image"; photo.src = product.image_url; photo.alt = product.name; photo.loading = "lazy"; card.append(photo); }
+      const gallery=[...(product.image_urls||[]),...(product.image_url?[product.image_url]:[])].filter((v,i,a)=>v&&a.indexOf(v)===i);
+      if (gallery.length) { const photo = document.createElement("img"); photo.className = "store-product-image"; photo.src = gallery[0]; photo.alt = product.name; photo.loading = "lazy"; card.append(photo); if(gallery.length>1){const thumbs=document.createElement("div");thumbs.style.cssText="display:flex;gap:6px;overflow:auto;margin:-3px 0 8px";gallery.slice(1).forEach(src=>{const im=document.createElement("img");im.src=src;im.alt=product.name+" additional view";im.style.cssText="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer";im.onclick=()=>photo.src=src;thumbs.append(im)});card.append(thumbs)} }
       const title = document.createElement("h2"); title.textContent = product.name;
       const desc = document.createElement("p");
       desc.textContent = product.description || "Quality product from " + store.name + ".";
@@ -144,10 +146,13 @@
       }
 
       card.append(stock);
+      let colourSelect=null;
+      if(Array.isArray(product.colors)&&product.colors.length){const label=document.createElement("label");label.textContent="Colour";label.style.cssText="font-size:.85rem;font-weight:600;margin:8px 0";colourSelect=document.createElement("select");colourSelect.style.cssText="width:100%;padding:9px;border:1px solid #d0d5dd;border-radius:8px";colourSelect.add(new Option("Choose colour",""));product.colors.forEach(c=>colourSelect.add(new Option(c,c)));label.append(colourSelect);card.append(label)}
       const add = document.createElement("button");
       add.className = "add-cart"; add.type = "button"; add.textContent = "Add to cart";
-      add.disabled = !product.in_stock || product.price <= 0;
-      add.onclick = () => change(product.id, 1);
+      add.disabled = !product.in_stock || product.price <= 0 || (!!colourSelect && !colourSelect.value);
+      if(colourSelect)colourSelect.addEventListener("change",()=>{add.disabled=!product.in_stock||product.price<=0||!colourSelect.value});
+      add.onclick = () => change(product.id, 1, colourSelect?.value||"");
       card.append(add);
       grid.append(card);
     }
@@ -264,10 +269,10 @@
       setupDeliveryLocation();
       try {
         const saved = JSON.parse(localStorage.getItem(cartKey) || "[]");
-        for (const [id, qty] of saved) {
-          const product = products.find(item => item.id === id);
+        for (const [savedKey, qty] of saved) {
+          const parts=cartParts(savedKey), product = products.find(item => item.id === parts.id);
           const safeQty = Math.min(20, Number(qty) || 0, Number(product?.stock) || 0);
-          if (product && safeQty > 0) cart.set(id, safeQty);
+          if (product && safeQty > 0) cart.set(cartKeyFor(product.id,parts.color), safeQty);
         }
       } catch (_) {}
       renderProducts(); renderCart();
@@ -301,7 +306,7 @@
         website: $("websiteField").value,
         payment_method: $("storePaymentMethod")?.value || "cash_on_delivery",
         discount_code: $("discountCode").value.trim(),
-        items: [...cart].map(([product_id, quantity]) => ({ product_id, quantity }))
+        items: [...cart].map(([key, quantity]) => ({ product_id: cartParts(key).id, selected_color: cartParts(key).color || null, quantity }))
       };
       const headers = { apikey: config.anonKey, "Content-Type": "application/json" };
       if (payload.payment_method === "wallet") {
