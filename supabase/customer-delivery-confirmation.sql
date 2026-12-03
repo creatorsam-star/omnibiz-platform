@@ -9,3 +9,35 @@ create index if not exists orders_customer_confirmation_idx
 
 comment on column public.orders.customer_confirmed_at is
   'Timestamp when the customer confirmed receipt of the delivered order.';
+
+ 
+-- Prevent staff/browser clients from marking a delivered order complete.
+-- Customer confirmation is written by the server-side public-order-status function.
+create or replace function public.protect_customer_delivery_confirmation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is not null
+     and new.customer_confirmed_at is distinct from old.customer_confirmed_at then
+    raise exception 'Only the customer delivery confirmation service can record receipt';
+  end if;
+
+  if new.status = 'completed'
+     and new.delivery_status <> 'not_required'
+     and new.customer_confirmed_at is null then
+    raise exception 'An order can only be completed after the customer confirms delivery';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_customer_delivery_confirmation on public.orders;
+create trigger protect_customer_delivery_confirmation
+before update of customer_confirmed_at, status on public.orders
+for each row execute function public.protect_customer_delivery_confirmation();
+
+revoke all on function public.protect_customer_delivery_confirmation() from public, anon, authenticated;
