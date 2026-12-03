@@ -29,7 +29,19 @@ async function start(){
   price.className="plan-price";price.textContent=p.monthly_price_minor===null?"Coming soon":p.monthly_price_minor===0?"Free":money(p.monthly_price_minor);
   period.className="billing-muted";period.textContent=p.monthly_price_minor===0?"No subscription fee":"Per month · pricing not yet open";
   (Array.isArray(p.features)?p.features:[]).forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
-  button.type="button";button.disabled=true;button.textContent=p.code===subscription?.plan_code?"Your current plan":"Upgrade not available yet";
+  button.type="button";
+  const purchasable=p.monthly_price_minor!==null&&Number(p.monthly_price_minor)>0&&p.code!==subscription?.plan_code;
+  button.disabled=!purchasable;
+  button.textContent=p.code===subscription?.plan_code?"Your current plan":purchasable?"Subscribe using wallet":"Coming soon";
+  if(purchasable)button.addEventListener("click",async()=>{
+   button.disabled=true;button.textContent="Processing…";
+   try{
+    const {data,error}=await c.rpc("subscribe_business_with_wallet",{p_business_id:b,p_plan_code:p.code});
+    if(error)throw error;
+    $("billingNotice").textContent="Subscription activated. Paid "+money(data?.[0]?.amount_minor||p.monthly_price_minor)+" from your OmniBiz wallet.";
+    await start();
+   }catch(e){$("billingNotice").textContent=e.message||"Could not activate subscription.";button.disabled=false;button.textContent="Subscribe using wallet";}
+  });
   el.append(name,description,price,period,features,button);grid.append(el);
  });
  const tbody=$("invoiceRows");tbody.replaceChildren();
