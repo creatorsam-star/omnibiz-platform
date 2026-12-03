@@ -27,7 +27,7 @@ async function start(){
   const name=document.createElement("h2"),description=document.createElement("p"),price=document.createElement("div"),period=document.createElement("small"),features=document.createElement("ul"),button=document.createElement("button");
   name.textContent=p.name+(p.code===subscription?.plan_code?" · Current":"");description.className="billing-muted";description.textContent=p.description;
   price.className="plan-price";price.textContent=p.monthly_price_minor===null?"Coming soon":p.monthly_price_minor===0?"Free":money(p.monthly_price_minor);
-  period.className="billing-muted";period.textContent=p.monthly_price_minor===0?"No subscription fee":"Per month · pricing not yet open";
+  period.className="billing-muted";period.textContent=p.monthly_price_minor===0?"No subscription fee":p.monthly_price_minor===null?"Monthly price not set":"Per month · paid from wallet";
   (Array.isArray(p.features)?p.features:[]).forEach(feature=>{const li=document.createElement("li");li.textContent=feature;features.append(li)});
   button.type="button";
   const purchasable=p.monthly_price_minor!==null&&Number(p.monthly_price_minor)>0&&p.code!==subscription?.plan_code;
