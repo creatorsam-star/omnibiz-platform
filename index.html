@@ -21,8 +21,10 @@
       <button type="submit">Search</button>
     </form>
     <nav class="market-actions" aria-label="Main navigation">
-      <a href="auth.html">Sign in</a>
-      <a href="auth.html?mode=signup" class="market-sell">Sell on OmniBiz</a>
+      <a href="auth.html" id="marketAuthLink">Sign in</a>
+      <a href="auth.html?mode=signup" class="market-sell" id="marketSellLink">Sell on OmniBiz</a>
+      <a href="dashboard.html" id="marketWorkspaceLink" hidden>My workspace</a>
+      <button type="button" id="marketSignOut" class="market-signout" hidden>Sign out</button>
     </nav>
   </header>
 
@@ -59,6 +61,7 @@
     <section class="market-seller-banner"><div><span class="market-kicker">GROW YOUR BUSINESS</span><h2>Have products to sell?</h2><p>Open your OmniBiz business workspace and bring your products online.</p></div><a href="auth.html?mode=signup">Start selling <span>→</span></a></section>
   </main>
   <footer class="market-footer"><a class="market-brand" href="index.html">OmniBiz<span>.</span></a><span>Discover. Shop. Grow.</span><a href="dashboard.html">Business dashboard</a></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
   <script src="marketplace.js"></script>
   <script src="mobile-shell.js"></script>
