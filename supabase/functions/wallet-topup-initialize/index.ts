@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
  if(!Number.isFinite(naira)||!Number.isInteger(naira*100)||naira<100||naira>5000000) return reply({error:"Enter an amount between ₦100 and ₦5,000,000."},400);
  const amountMinor=Math.round(naira*100);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- if(!user.email) return reply({error:"A verified email address is required for wallet deposits."},400);
+ if(!user.email||!user.email_confirmed_at) return reply({error:"Verify your email address before making wallet deposits."},403);
  const keyDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(user.id));
  const userKey=[...new Uint8Array(keyDigest)].map(x=>x.toString(16).padStart(2,"0")).join("");
  const {data:allowed,error:rateError}=await admin.rpc("consume_edge_rate_limit",{p_scope:"wallet_topup",p_key_hash:userKey,p_limit:5,p_window_seconds:60});
