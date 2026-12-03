@@ -36,7 +36,9 @@
     $("form-description").textContent = recovery ? "Enter a new password for your OmniBiz account." : signup ? "Set up your account and business workspace." : "Sign in to manage your business from one place.";
     $("name-label").hidden = $("full-name").hidden = !signup;
     $("business-label").hidden = $("business-name").hidden = !signup;
-    $("full-name").required = $("business-name").required = signup;
+    $("phone-label").hidden = $("phone-number").hidden = !signup;
+    $("age-label").hidden = $("age").hidden = !signup;
+    $("full-name").required = $("business-name").required = $("phone-number").required = $("age").required = signup;
     $("email").hidden = $("email").previousElementSibling.hidden = recovery;
     $("email").required = !recovery;
     $("password").hidden = $("password").previousElementSibling.hidden = false;
@@ -120,13 +122,17 @@
       if (mode === "signup") {
         const fullName = $("full-name").value.trim();
         const businessName = $("business-name").value.trim();
+        const phoneNumber = $("phone-number").value.trim();
+        const age = Number($("age").value);
+        if (!Number.isInteger(age) || age < 1 || age > 120) throw new Error("Enter a valid age between 1 and 120.");
+        if (phoneNumber.replace(/\\D/g, "").length < 7) throw new Error("Enter a valid phone number.");
         localStorage.setItem("omnibiz-pending-business-name", businessName);
         const { data, error } = await client.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: authRedirectUrl(),
-            data: { full_name: fullName, business_name: businessName }
+            data: { full_name: fullName, business_name: businessName, phone_number: phoneNumber, age }
           }
         });
         if (error) throw error;
