@@ -154,3 +154,58 @@ end;
 $func$;
 revoke all on function public.subscribe_business_with_wallet(uuid,text) from public,anon;
 grant execute on function public.subscribe_business_with_wallet(uuid,text) to authenticated;
+
+
+-- Concurrency-safe wallet credits: claim the unique ledger reference before changing balance.
+create or replace function public.credit_customer_wallet(p_user_id uuid,p_amount_minor bigint,p_reference text,p_description text default 'Wallet deposit')
+returns bigint language plpgsql security definer set search_path='' as $func$
+declare v_balance bigint; inserted_id uuid; existing public.customer_wallet_transactions%rowtype;
+begin
+ if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Service role required'; end if;
+ if p_user_id is null or p_amount_minor is null or p_amount_minor<=0 or p_reference is null or length(p_reference)>100 then raise exception 'Invalid credit'; end if;
+ insert into public.customer_wallets(user_id) values(p_user_id) on conflict(user_id) do nothing;
+ insert into public.customer_wallet_transactions(user_id,entry_type,amount_minor,direction,reference,description)
+ values(p_user_id,'topup',p_amount_minor,'credit',p_reference,coalesce(p_description,'Wallet deposit'))
+ on conflict(reference) do nothing returning id into inserted_id;
+ if inserted_id is null then
+  select * into existing from public.customer_wallet_transactions where reference=p_reference;
+  if not found or existing.user_id<>p_user_id or existing.entry_type<>'topup' or existing.direction<>'credit' or existing.amount_minor<>p_amount_minor then raise exception 'Wallet credit reference conflict'; end if;
+  select balance_minor into v_balance from public.customer_wallets where user_id=p_user_id; return v_balance;
+ end if;
+ update public.customer_wallets set balance_minor=balance_minor+p_amount_minor,updated_at=now() where user_id=p_user_id returning balance_minor into v_balance;
+ return v_balance;
+end;
+$func$;
+revoke all on function public.credit_customer_wallet(uuid,bigint,text,text) from public,anon,authenticated;
+grant execute on function public.credit_customer_wallet(uuid,bigint,text,text) to service_role;
+
+-- A wallet order debit must belong to the signed-in email and can only debit one time per order.
+create unique index if not exists customer_wallet_one_purchase_debit_per_order on public.customer_wallet_transactions(related_order_id) where entry_type='purchase' and direction='debit' and related_order_id is not null;
+create or replace function public.debit_customer_wallet(p_amount_minor bigint,p_reference text,p_order_id uuid,p_description text default 'Marketplace purchase')
+returns bigint language plpgsql security definer set search_path='' as $func$
+declare v_user uuid:=auth.uid(); v_balance bigint; v_existing public.customer_wallet_transactions%rowtype; order_email text; order_status text;
+begin
+ if v_user is null then raise exception 'Authentication required'; end if;
+ if p_amount_minor is null or p_amount_minor<=0 or p_reference is null or length(p_reference)>100 then raise exception 'Invalid debit'; end if;
+ insert into public.customer_wallets(user_id) values(v_user) on conflict(user_id) do nothing;
+ select * into v_existing from public.customer_wallet_transactions where reference=p_reference;
+ if found then
+  if v_existing.user_id<>v_user or v_existing.direction<>'debit' or v_existing.amount_minor<>p_amount_minor or v_existing.related_order_id is distinct from p_order_id then raise exception 'Wallet reference conflict'; end if;
+  select balance_minor into v_balance from public.customer_wallets where user_id=v_user; return v_balance;
+ end if;
+ if p_order_id is not null then
+  if p_reference<>'OBW-ORDER-'||p_order_id::text then raise exception 'Invalid order wallet reference'; end if;
+  select lower(c.email),o.status into order_email,order_status from public.orders o join public.customers c on c.id=o.customer_id where o.id=p_order_id and o.business_id is not null for update of o;
+  if not found or order_status<>'pending' or order_email is distinct from lower(coalesce(auth.jwt()->>'email','')) then raise exception 'This order does not belong to your signed-in customer account or is no longer payable'; end if;
+ else
+  if p_reference not like 'OMNI-WALLET-OMNI-SUB-%' or coalesce(p_description,'') not like 'OmniBiz premium subscription:%' then raise exception 'Wallet debit is only available for an order or premium subscription'; end if;
+ end if;
+ select balance_minor into v_balance from public.customer_wallets where user_id=v_user for update;
+ if v_balance<p_amount_minor then raise exception 'Insufficient wallet balance'; end if;
+ update public.customer_wallets set balance_minor=balance_minor-p_amount_minor,updated_at=now() where user_id=v_user returning balance_minor into v_balance;
+ insert into public.customer_wallet_transactions(user_id,entry_type,amount_minor,direction,reference,related_order_id,description) values(v_user,'purchase',p_amount_minor,'debit',p_reference,p_order_id,coalesce(p_description,'Marketplace purchase'));
+ return v_balance;
+end;
+$func$;
+revoke all on function public.debit_customer_wallet(bigint,text,uuid,text) from public,anon;
+grant execute on function public.debit_customer_wallet(bigint,text,uuid,text) to authenticated;
