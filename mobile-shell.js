@@ -35,7 +35,7 @@
       const db=await new Promise((resolve,reject)=>{const req=indexedDB.open("omnibiz-product-draft-v1",1);req.onupgradeneeded=()=>req.result.createObjectStore("drafts");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
       const tx=db.transaction("drafts","readonly"),store=tx.objectStore("drafts");
       const keys=await new Promise((resolve,reject)=>{const req=store.getAllKeys();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-      const drafts=await Promise.all(keys.filter(k=>String(k).startsWith("business:")).map(key=>new Promise((resolve,reject)=>{const req=store.get(key);req.onsuccess=()=>resolve({key,draft:req.result});req.onerror=()=>reject(req.error)})));
+      const drafts=await Promise.all(keys.filter(k=>String(k).startsWith("business:")).map(key=>new Promise((resolve,reject)=>{const readTx=db.transaction("drafts","readonly"),req=readTx.objectStore("drafts").get(key);req.onsuccess=()=>resolve({key,draft:req.result});req.onerror=()=>reject(req.error)})));
       db.close();
       const found=drafts.filter(x=>x.draft?.business_id&&allowed.has(x.draft.business_id)).sort((a,b)=>(b.draft.updatedAt||0)-(a.draft.updatedAt||0))[0];
       if(!found||document.getElementById("omnibizDraftRecovery"))return;
