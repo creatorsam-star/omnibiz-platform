@@ -62,9 +62,9 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 ## Deployed Supabase Edge Functions
 
-- `wallet-topup-initialize` — authenticated endpoint (version 3). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
-- `paystack-webhook` — public webhook endpoint (version 15). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
-- `create-storefront-order` — public storefront endpoint (version 20). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
+- `wallet-topup-initialize` — authenticated endpoint (version 4). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
+- `paystack-webhook` — public webhook endpoint (version 16). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
+- `create-storefront-order` — public storefront endpoint (version 21). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
 - `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Buyer product checkout remains COD or OmniBiz wallet; this does not re-enable card/bank checkout directly against seller orders.
 - Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled.
 - `subscribe_business_with_wallet` — authenticated database function. Only workspace owners/admins can pay for a priced premium plan from their personal OmniBiz wallet. Subscription is prepaid for one month and does not auto-renew.
@@ -82,7 +82,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 The Supabase connector available to this build can deploy functions but does not expose a secret-management action. Add these values yourself in Supabase Dashboard → Edge Functions → Secrets:
 
 - `PAYSTACK_SECRET_KEY` — use the Paystack **test** secret key first.
-- `PAYSTACK_WEBHOOK_SECRET` — generate a Paystack **test webhook signing secret** (starts with `whsec_`).
+- `PAYSTACK_WEBHOOK_SECRET` — recommended: generate a Paystack **test webhook signing secret** (starts with `whsec_`). If this is not configured yet, the webhook can temporarily verify Paystack's legacy `X-Paystack-Signature` using `PAYSTACK_SECRET_KEY` while that key remains active.
 
 Never put either value in GitHub, the browser, or this chat. Configure Paystack's test webhook URL as:
 
@@ -93,8 +93,8 @@ Do not enable live payments until test transactions, webhook verification, and t
 
 ### Test-mode checklist
 
-1. In the Paystack Dashboard, switch to **Test Mode** and copy the test secret key. Generate a separate test webhook signing secret (starts with `whsec_`).
-2. In Supabase Dashboard → Edge Functions → Secrets, add/replace `PAYSTACK_SECRET_KEY` with the test secret key and `PAYSTACK_WEBHOOK_SECRET` with the test signing secret. Do not use live keys yet.
+1. In the Paystack Dashboard, switch to **Test Mode** and copy the test secret key. Prefer generating a separate test webhook signing secret (starts with `whsec_`) for the modern timestamped signature.
+2. In Supabase Dashboard → Edge Functions → Secrets, add/replace `PAYSTACK_SECRET_KEY` with the test secret key. If you generated the signing secret, also add `PAYSTACK_WEBHOOK_SECRET`. Do not use live keys yet.
 3. In Paystack Test Mode → Developers / API Configuration, set the webhook URL to the endpoint above.
 4. Sign in to OmniBiz, create a small-value pending order with a valid customer email, then open Orders → **Payment link** and send the copied hosted checkout URL to the test customer.
 5. Complete the checkout using Paystack's official test payment details. Do not enter real card or bank details while testing.
@@ -121,8 +121,12 @@ No real-money or live-mode end-to-end wallet test has been performed in this dev
 
 ### Customer purchase history and premium entitlements
 
-- The customer portal groups orders, reviews and support history by the signed-in email and store, so repeated checkouts do not fragment a customer's order history across duplicate CRM rows. Customer profiles are matched by exact, escaped email patterns; only a signed-in user proving that email can retrieve their account.
+- The customer portal groups order and support history by the verified sign-in email and store, so repeated checkouts do not fragment a customer's order history across duplicate CRM rows. Product reviews are accepted only for completed orders belonging to that verified email. Customer profiles are matched by escaped email patterns.
 - Storefront checkout now reuses an existing customer profile in the same store when the email matches, reducing duplicate CRM records.
 - Premium wallet subscriptions synchronize the workspace's AI daily allowance and plan code. Starter/Growth limits are enforced for new team invitations and invitation acceptance.
 - Paid plans expire after one prepaid month and do not auto-renew. When an authenticated workspace action refreshes entitlements after expiry, the workspace returns to Free and its daily AI allowance is reset to the Free plan allowance.
 - Starter and Growth prices remain unset pending an explicit pricing decision; paid checkout stays disabled until prices are configured.
+
+
+- Wallet top-up initialization requires a confirmed customer email and is rate-limited to five attempts per minute per account.
+- Storefront checkout now presents a visible payment selector for Cash on Delivery or OmniBiz wallet; the buyer must sign in to choose wallet.
