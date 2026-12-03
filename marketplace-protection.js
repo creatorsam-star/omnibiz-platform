@@ -9,10 +9,13 @@
  db.from("seller_payouts").select("id,amount_minor,status,requested_at,processed_at").eq("business_id",id).order("created_at",{ascending:false}).limit(30),
  db.from("seller_payout_accounts").select("provider,bank_name,account_name,account_last4,verification_status").eq("business_id",id).maybeSingle(),
  db.from("marketplace_dispute_events").select("id,dispute_id,actor_type,event_type,message,created_at").eq("business_id",id).order("created_at",{ascending:true}).limit(300),
- db.from("marketplace_dispute_evidence").select("id,dispute_id,content_type,file_size_bytes,created_at").eq("business_id",id).order("created_at",{ascending:true}).limit(300)
+ db.from("marketplace_dispute_evidence").select("id,dispute_id,content_type,file_size_bytes,created_at").eq("business_id",id).order("created_at",{ascending:true}).limit(300),
+ db.from("notification_preferences").select("email_marketplace_disputes").eq("business_id",id).maybeSingle()
  ]);
  for(const r of [d,a,p,acct,ev,files])if(r.error)throw r.error;
  const disputes=d.data||[],alloc=a.data||[],payouts=p.data||[],account=acct.data,events=ev.data||[],evidenceFiles=files.data||[];
+ const alertToggle=$("disputeEmailAlerts"),alertStatus=$("disputeEmailAlertStatus");
+ if(alertToggle){alertToggle.checked=true;alertToggle.disabled=false;alertToggle.onchange=async()=>{alertToggle.disabled=true;alertStatus.textContent="Saving…";const saved=await db.rpc("save_marketplace_dispute_notification_preference",{target_business:id,enabled:alertToggle.checked});if(saved.error){alertToggle.checked=!alertToggle.checked;alertStatus.textContent=saved.error.message||"Could not save preference."}else alertStatus.textContent=alertToggle.checked?"Marketplace dispute email alerts are enabled.":"Marketplace dispute email alerts are disabled.";alertToggle.disabled=false;};}
  $("openDisputes").textContent=disputes.filter(x=>!["resolved_buyer","resolved_seller","closed"].includes(x.status)).length;
  const captured=alloc.filter(x=>x.payment_state==="captured").reduce((n,x)=>n+Number(x.gross_minor||0),0);
  $("capturedTotal").textContent=money(captured);$("capturedCount").textContent=alloc.filter(x=>x.payment_state==="captured").length+" provider-confirmed allocations";
