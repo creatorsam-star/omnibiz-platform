@@ -123,6 +123,7 @@
     }
     if (!cart.size) box.textContent = "Your cart is empty.";
     const deliveryFee = Number(store.delivery_fee || 0);
+    if ($("deliveryFeeAmount")) $("deliveryFeeAmount").textContent = money(deliveryFee);
     $("cartTotal").textContent = money(subtotal() + deliveryFee);
     $("checkoutButton").disabled = !cart.size || subtotal() <= 0;
   }
