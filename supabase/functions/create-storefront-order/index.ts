@@ -37,7 +37,8 @@ async function sendStorefrontOrderNotifications(db: any, input: any) {
   };
   const owner = String(prefs?.owner_email || "").trim();
   const total = "NGN " + Number(input.amount).toLocaleString("en-NG", { minimumFractionDigits: 2 });
-  const details = "<p>Order: <strong>" + esc(input.reference) + "</strong></p><p>Customer: " + esc(input.customerName) + "</p><p>Total: " + esc(total) + "</p><p>Payment: " + esc(input.paymentMethod.replaceAll("_", " ")) + "</p>";
+  const delivery = "NGN " + Number(input.deliveryFee || 0).toLocaleString("en-NG", { minimumFractionDigits: 2 });
+  const details = "<p>Order: <strong>" + esc(input.reference) + "</strong></p><p>Customer: " + esc(input.customerName) + "</p><p>Delivery / transport: " + esc(delivery) + "</p><p>Total: " + esc(total) + "</p><p>Payment: " + esc(input.paymentMethod.replaceAll("_", " ")) + "</p>";
   if (owner && prefs?.email_order_created !== false) await send("order_created", owner, "New storefront order · " + input.businessName, "<h2>New order received</h2>" + details);
   if (input.customerEmail && prefs?.email_customer_receipt !== false && input.customerEmail.toLowerCase() !== owner.toLowerCase()) {
     await send("customer_receipt", input.customerEmail, "Your order confirmation · " + input.businessName, "<h2>Thank you for your order</h2><p>Hello " + esc(input.customerName) + ", your order was received.</p>" + details + "<p>Keep this reference for tracking: " + esc(input.reference) + "</p>");
