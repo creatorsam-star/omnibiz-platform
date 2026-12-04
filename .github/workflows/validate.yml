@@ -48,6 +48,10 @@ jobs:
           deno check supabase/functions/upload-marketplace-dispute-evidence/index.ts
           deno check supabase/functions/get-marketplace-dispute-evidence/index.ts
           deno check supabase/functions/add-marketplace-dispute-seller-response/index.ts
+      - name: Type-check shared marketplace dispute validation
+        run: deno check supabase/functions/marketplace-dispute-shared/validation.ts
+      - name: Test marketplace dispute validation
+        run: deno test supabase/functions/marketplace-dispute-shared/validation_test.ts
       - name: Test customer portal helpers
         run: deno test supabase/functions/customer-portal/helpers_test.ts
       - name: Test Paystack webhook signature verification
