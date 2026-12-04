@@ -181,3 +181,12 @@ Customers signed into the magic-link customer portal can now open support reques
 ## Marketplace homepage
 
 The public homepage is a mobile-first, multi-seller product discovery page. It loads published products from enabled OmniBiz storefronts through the `public-marketplace` Supabase Edge Function. Buyers can search product names, descriptions, categories and seller names, filter by category, sort by price, and open the seller's storefront to complete checkout.
+
+
+## Stage 6 — marketplace quality and operational readiness
+
+- Buyer dispute opening, evidence uploads and seller replies now share tested validation rules for order references, private confirmation tokens, allowed categories, message lengths and evidence file signatures.
+- Deno regression tests cover the shared dispute/evidence validation rules and run in GitHub Actions.
+- Cloudflare deployment smoke tests now call the public marketplace API and verify the products/categories response shape in addition to the homepage and PWA manifest.
+- See [Stage 6 marketplace quality and readiness](docs/stage6-marketplace-quality-readiness.md) for implementation details and remaining production gates.
+- Stage 6 does not enable live payments or certify production readiness; test credentials, webhook setup, real-account buyer/seller acceptance tests, backups, support ownership and policy reviews remain release gates.
