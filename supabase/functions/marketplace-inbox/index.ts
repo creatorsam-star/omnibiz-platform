@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
     }
     if (createError && !selected) return reply({ error: "Could not open this conversation" }, 500);
     if (!selected || !(selected.buyer_user_id === user.id || isSeller)) return reply({ error: "Conversation access denied" }, 403);
-    const msgs = await admin.from("marketplace_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(200);
+    const msgs = await admin.from("marketplace_messages").select("id,conversation_id,sender_id,body,attachment_path,created_at,read_at").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(200);
     if (msgs.error) return reply({ error: "Could not load messages" }, 500);
     await admin.from("marketplace_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", selected.id).neq("sender_id", user.id).is("read_at", null);
     return reply({ conversation: selected, messages: msgs.data || [], order });
