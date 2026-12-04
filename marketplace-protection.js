@@ -15,8 +15,32 @@
  for(const r of [d,a,p,acct,ev,files,prefs])if(r.error)throw r.error;
  const disputes=d.data||[],alloc=a.data||[],payouts=p.data||[],account=acct.data,events=ev.data||[],evidenceFiles=files.data||[];
  const alertToggle=$("disputeEmailAlerts"),alertStatus=$("disputeEmailAlertStatus"),alertEmail=$("disputeAlertEmail"),saveEmail=$("saveDisputeAlertEmail");
- if(alertToggle){alertEmail.value=prefs.data?.owner_email||"";alertToggle.checked=prefs.data?.email_marketplace_disputes===true&&!!alertEmail.value.trim();alertToggle.disabled=false;alertStatus.textContent=alertToggle.checked?"Seller dispute alerts are enabled for "+alertEmail.value.trim()+".":"Add a seller email address and enable alerts to receive dispute and evidence notifications. Buyer replies are sent to the buyer email on the order.";alertToggle.onchange=async()=>{if(alertToggle.checked&&!alertEmail.value.trim()){alertToggle.checked=false;alertStatus.textContent="Enter and save the seller email address before enabling alerts.";return;}alertToggle.disabled=true;alertStatus.textContent="Saving…";try{const saved=await db.rpc("save_marketplace_dispute_notification_settings",{target_business:id,enabled:alertToggle.checked,target_email:alertEmail.value.trim()||null});if(saved.error){alertToggle.checked=!alertToggle.checked;alertStatus.textContent=saved.error.message||"Could not save preference."}else alertStatus.textContent=alertToggle.checked?"Dispute alerts enabled for "+alertEmail.value.trim()+".":"Seller email alerts disabled; buyer replies remain enabled.";}catch(e){alertToggle.checked=!alertToggle.checked;alertStatus.textContent=e.message||"Could not save preference."}finally{alertToggle.disabled=false;}};}
- if(saveEmail){saveEmail.onclick=async()=>{saveEmail.disabled=true;const email=alertEmail.value.trim();if(alertToggle.checked&&!email){alertStatus.textContent="Enter an email address before enabling seller alerts.";saveEmail.disabled=false;return;}alertStatus.textContent="Saving email…";try{const saved=await db.rpc("save_marketplace_dispute_notification_settings",{target_business:id,enabled:alertToggle.checked,target_email:email||null});if(saved.error)alertStatus.textContent=saved.error.message||"Could not save email.";else alertStatus.textContent=email?(alertToggle.checked?"Seller email saved and alerts enabled.":"Seller email saved. Turn on the switch to receive alerts."):"Email cleared; seller alerts are disabled.";}catch(e){alertStatus.textContent=e.message||"Could not save email."}finally{saveEmail.disabled=false;}};}
+ if(alertToggle){
+ alertEmail.value=prefs.data?.owner_email||"";
+ alertToggle.checked=prefs.data?.email_marketplace_disputes===true&&!!alertEmail.value.trim();
+ alertToggle.disabled=false;
+ alertStatus.textContent=alertToggle.checked?"Alerts are enabled for "+alertEmail.value.trim()+".":"Set a seller email for "+ctx.business.name+" and enable alerts. Buyer replies go to the buyer email on the order.";
+ const savePreferences=async()=>{
+  const email=alertEmail.value.trim();
+  if(email&&(!email.includes("@")||!email.split("@")[1]?.includes(".")||email.length>254)){alertStatus.textContent="Please enter a valid email address.";return false;}
+  if(alertToggle.checked&&!email){alertStatus.textContent="Enter a seller email before enabling alerts.";return false;}
+  alertStatus.textContent="Saving email for "+ctx.business.name+"…";
+  try{
+   const saved=await db.rpc("save_marketplace_dispute_notification_settings",{target_business:id,enabled:alertToggle.checked,target_email:email||null});
+   if(saved.error)throw saved.error;
+   const check=await db.from("notification_preferences").select("email_marketplace_disputes,owner_email").eq("business_id",id).maybeSingle();
+   if(check.error)throw check.error;
+   if((check.data?.owner_email||"")!==email||!!check.data?.email_marketplace_disputes!==alertToggle.checked)throw new Error("The save request completed, but the saved settings could not be confirmed. Refresh and try again.");
+   alertStatus.textContent=email?(alertToggle.checked?"Saved and verified for "+ctx.business.name+": "+email+".":"Email saved for "+ctx.business.name+". Turn on the switch to receive alerts."):"Email cleared and seller alerts disabled.";
+   return true;
+  }catch(e){
+   alertStatus.textContent=(e.message||"Could not save settings.")+" Check that you are signed in as an owner or admin of this business.";
+   return false;
+  }
+ };
+ alertToggle.onchange=async()=>{alertToggle.disabled=true;const ok=await savePreferences();if(!ok)alertToggle.checked=prefs.data?.email_marketplace_disputes===true&&!!(prefs.data?.owner_email||"");alertToggle.disabled=false;};
+ if(saveEmail)saveEmail.onclick=async()=>{saveEmail.disabled=true;await savePreferences();saveEmail.disabled=false;};
+}
  $("openDisputes").textContent=disputes.filter(x=>!["resolved_buyer","resolved_seller","closed"].includes(x.status)).length;
  const captured=alloc.filter(x=>x.payment_state==="captured").reduce((n,x)=>n+Number(x.gross_minor||0),0);
  $("capturedTotal").textContent=money(captured);$("capturedCount").textContent=alloc.filter(x=>x.payment_state==="captured").length+" provider-confirmed allocations";
