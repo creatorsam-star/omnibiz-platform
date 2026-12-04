@@ -155,6 +155,29 @@
       }
     });
     observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+
+    // Show feedback only after Supabase confirms a successful database or Storage write.
+    if (typeof window.fetch === "function" && !window.__omnibizFetchFeedbackWrapped) {
+      window.__omnibizFetchFeedbackWrapped = true;
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async (...args) => {
+        const input = args[0];
+        const requestUrl = typeof input === "string" ? input : input?.url || "";
+        const method = String(args[1]?.method || input?.method || "GET").toUpperCase();
+        const isDatabaseWrite = /\\/rest\\/v1\\//.test(requestUrl) &&
+          !/\\/rpc\\//.test(requestUrl) && ["POST","PATCH","PUT","DELETE"].includes(method);
+        const isStorageWrite = /\\/storage\\/v1\\/object\\//.test(requestUrl) &&
+          ["POST","PUT","DELETE"].includes(method);
+        const response = await originalFetch(...args);
+        if ((isDatabaseWrite || isStorageWrite) && response.ok) {
+          const label = method === "DELETE" ? "Deleted successfully" :
+            isStorageWrite ? "File uploaded successfully" : "Saved successfully";
+          window.omnibizSuccess(label);
+        }
+        return response;
+      };
+    }
+
   })();
 
 })();
