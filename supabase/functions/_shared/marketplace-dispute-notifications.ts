@@ -35,8 +35,8 @@ export async function notifyMarketplaceDispute(admin: ReturnType<typeof createCl
       : emailEvent === "marketplace_dispute_evidence_added" ? "New evidence was added to a marketplace dispute"
       : "Marketplace dispute update";
 
-    const apiKey = Deno.env.get("RESEND_API_KEY");
-    const from = Deno.env.get("RESEND_FROM_EMAIL");
+    const apiKey = Deno.env.get("BREVO_API_KEY");
+    const from = Deno.env.get("BREVO_FROM_EMAIL");
     let status = "skipped";
     let errorMessage: string | null = null;
     let providerReference: string | null = null;
@@ -58,19 +58,29 @@ export async function notifyMarketplaceDispute(admin: ReturnType<typeof createCl
         escapeHtml(event.message || event.event_type) + "</blockquote>" +
         "<p>Sign in to OmniBiz to review the dispute securely. Do not reply to this automated email.</p></div>";
 
-      const response = await fetch("https://api.resend.com/emails", {
+      const senderMatch = from.match(/^(.*?)\\s*<([^<>]+)>$/);
+      const sender = senderMatch
+        ? { name: senderMatch[1].trim() || "OmniBiz", email: senderMatch[2].trim() }
+        : { name: "OmniBiz", email: from.trim() };
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
-        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [recipient], subject, html })
+        headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          sender,
+          to: [{ email: recipient }],
+          subject,
+          htmlContent: html,
+          tags: ["omnibiz", "marketplace-dispute"]
+        })
       });
       const result = await response.json().catch(() => ({}));
       if (response.ok) {
         status = "sent";
-        providerReference = result.id || null;
+        providerReference = result.messageId || null;
         sentAt = new Date().toISOString();
       } else {
         status = "failed";
-        errorMessage = String(result.message || "Email provider rejected the message").slice(0, 500);
+        errorMessage = String(result.message || result.code || "Brevo rejected the message").slice(0, 500);
       }
     }
 
