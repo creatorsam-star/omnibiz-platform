@@ -7,12 +7,13 @@ DECLARE
   v_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF (NEW.status = 'completed' OR NEW.customer_confirmed_at IS NOT NULL)
-       AND v_role <> 'service_role' THEN
-      RAISE EXCEPTION 'Only buyer confirmation can complete an order';
+    IF NEW.customer_confirmed_at IS NOT NULL AND v_role <> 'service_role' THEN
+      RAISE EXCEPTION 'Only the trusted confirmation service can record buyer receipt';
     END IF;
-    IF NEW.status = 'completed' AND NEW.customer_confirmed_at IS NULL THEN
-      RAISE EXCEPTION 'An order cannot be completed without buyer confirmation';
+    IF NEW.status = 'completed'
+       AND NEW.delivery_status <> 'not_required'
+       AND NEW.customer_confirmed_at IS NULL THEN
+      RAISE EXCEPTION 'A delivered order requires buyer confirmation before completion';
     END IF;
     RETURN NEW;
   END IF;
@@ -22,14 +23,17 @@ BEGIN
     RAISE EXCEPTION 'Only the trusted confirmation service can record buyer receipt';
   END IF;
 
-  IF NEW.status = 'completed' AND NEW.customer_confirmed_at IS NULL THEN
-    RAISE EXCEPTION 'An order cannot be completed without buyer confirmation';
+  IF NEW.status = 'completed'
+     AND NEW.delivery_status <> 'not_required'
+     AND NEW.customer_confirmed_at IS NULL THEN
+    RAISE EXCEPTION 'A delivered order requires buyer confirmation before completion';
   END IF;
 
   IF NEW.status = 'completed'
      AND OLD.status IS DISTINCT FROM 'completed'
+     AND NEW.delivery_status <> 'not_required'
      AND v_role <> 'service_role' THEN
-    RAISE EXCEPTION 'Only buyer confirmation can complete an order';
+    RAISE EXCEPTION 'Only buyer confirmation can complete a delivery order';
   END IF;
 
   IF OLD.customer_confirmed_at IS NOT NULL
