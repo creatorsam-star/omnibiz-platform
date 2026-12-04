@@ -24,7 +24,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 2. A server-side Supabase Edge Function validates the user's membership, loads the order from the database, and calculates the amount from trusted database values. Never trust a client-supplied amount.
 3. The Edge Function initializes the provider transaction using a server-side secret stored in Supabase Function Secrets. Never place a provider secret in HTML, JavaScript, GitHub, or supabase-config.js.
 4. The browser receives only the hosted checkout URL/access code and opens the provider's checkout page.
-5. The provider sends a webhook to a server-side endpoint. OmniBiz verifies Paystack’s current `Paystack-Signature` format using the test/live webhook signing secret (`whsec_`), timestamp (within 300 seconds), exact raw request body and HMAC-SHA512 signature before processing.
+5. The provider sends a webhook to a server-side endpoint. OmniBiz verifies the timestamped `Paystack-Signature` using `PAYSTACK_WEBHOOK_SECRET` when configured. If no `whsec_` signing secret is configured, it verifies the legacy `X-Paystack-Signature` against the exact raw request body using the existing `PAYSTACK_SECRET_KEY`. Invalid signatures are rejected before processing.
 6. Verify the transaction with the provider API and compare the verified amount, currency, reference, and expected order. Handle duplicate webhook deliveries idempotently.
 7. Only after server-side verification should the order/payment record be marked paid. Keep payment status separate from order fulfilment status.
 8. Record provider reference, method, amount, currency, timestamps, and verification outcome. Never store card numbers, CVV, PINs, OTPs, or online banking credentials.
@@ -38,7 +38,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - [x] Block payment-link creation for cancelled/completed orders and orders with an already verified payment.
 - [x] Add a partial unique database index for active/verified provider references and limit webhook lookup to those payment states.
 - [x] Add automated signature tests and CI type-checks for both Paystack Edge Functions.
-- [ ] Configure the matching test webhook signing secret and complete a real test checkout/webhook round trip.
+- [x] Support both modern timestamped `Paystack-Signature` and legacy `X-Paystack-Signature` verification, so a separate `whsec_` key is not a blocker while the Paystack secret key remains active.\n- [ ] Complete a real test checkout/webhook round trip and confirm delivery in Paystack/Supabase logs.
 - [ ] Review gateway-specific idempotency/reference constraints and complete production RLS review before live activation.
 - [ ] Add Flutterwave only if it provides a needed channel or better merchant coverage.
 
@@ -56,14 +56,14 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - Amounts are in the smallest currency unit: NGN amounts must be converted to kobo (₦1 = 100 kobo).
 - Checkout initialization explicitly requests `card` and `bank_transfer`; Paystack only displays channels enabled and eligible for the merchant. Actual methods depend on merchant account eligibility and Paystack coverage.
 - Verify a transaction server-side using `GET /transaction/verify/{reference}`; require `data.status = success`, expected NGN currency and exact expected amount before marking a payment verified.
-- Webhook endpoint must read raw bytes before JSON parsing, reject invalid/old signatures, and be idempotent. Never treat a callback redirect as proof of payment.
+- Webhook endpoint reads the raw request body before JSON parsing, rejects invalid signatures, and is idempotent. The modern signature enforces the 300-second timestamp window; the legacy signature is accepted only while the Paystack secret key remains active. Never treat a callback redirect as proof of payment.
 - Paystack's current webhook signing-secret format is timestamped `Paystack-Signature`; do not rely only on old examples that use `X-Paystack-Signature`.
 
 
 ## Deployed Supabase Edge Functions
 
 - `wallet-topup-initialize` — authenticated endpoint (version 4). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
-- `paystack-webhook` — public webhook endpoint (version 24). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
+- `paystack-webhook` — public webhook endpoint (version 24). Verifies the modern timestamped signature when its `whsec_` secret is configured, and otherwise supports Paystack's legacy `X-Paystack-Signature` using the existing `PAYSTACK_SECRET_KEY`. It verifies transactions directly with Paystack and handles seller payment records and customer wallet top-ups. Wallet credits are idempotent.
 - `create-storefront-order` — public storefront endpoint (version 40); for `pay_before_delivery`, initialization explicitly requests `card` and `bank_transfer` channels. Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
 - `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Paystack card/bank checkout is initiated only through the public storefront order flow (`create-storefront-order` v40); manually created seller orders do not receive direct Paystack links.
 - Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled, including checkout finalization failures.
@@ -82,7 +82,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 The Supabase connector available to this build can deploy functions but does not expose a secret-management action. Add these values yourself in Supabase Dashboard → Edge Functions → Secrets:
 
 - `PAYSTACK_SECRET_KEY` — use the Paystack **test** secret key first.
-- `PAYSTACK_WEBHOOK_SECRET` — recommended: generate a Paystack **test webhook signing secret** (starts with `whsec_`). If this is not configured yet, the webhook can temporarily verify Paystack's legacy `X-Paystack-Signature` using `PAYSTACK_SECRET_KEY` while that key remains active.
+- `PAYSTACK_WEBHOOK_SECRET` — optional for the current test setup. A Paystack **test webhook signing secret** (`whsec_`) is recommended for the modern timestamped signature, but it is not required to proceed: the deployed webhook already verifies the legacy `X-Paystack-Signature` with `PAYSTACK_SECRET_KEY` while that key remains active.
 
 Never put either value in GitHub, the browser, or this chat. Configure Paystack's test webhook URL as:
 
@@ -93,8 +93,8 @@ Do not enable live payments until test transactions, webhook verification, and t
 
 ### Test-mode checklist
 
-1. In the Paystack Dashboard, switch to **Test Mode** and copy the test secret key. Prefer generating a separate test webhook signing secret (starts with `whsec_`) for the modern timestamped signature.
-2. In Supabase Dashboard → Edge Functions → Secrets, add/replace `PAYSTACK_SECRET_KEY` with the test secret key. If you generated the signing secret, also add `PAYSTACK_WEBHOOK_SECRET`. Do not use live keys yet.
+1. In the Paystack Dashboard, switch to **Test Mode** and ensure the test secret key is configured in Supabase. Generating a separate `whsec_` signing secret is optional; the current webhook supports legacy signature verification with the test secret key.
+2. In Supabase Dashboard → Edge Functions → Secrets, ensure `PAYSTACK_SECRET_KEY` contains the Paystack test secret key. Add `PAYSTACK_WEBHOOK_SECRET` only if you have a signing secret. Do not use live keys yet.
 3. In Paystack Test Mode → Developers / API Configuration, set the webhook URL to the endpoint above.
 4. Sign in to OmniBiz, create a small-value pending order with a valid customer email, then open Orders → **Payment link** and send the copied hosted checkout URL to the test customer.
 5. Complete the checkout using Paystack's official test payment details. Do not enter real card or bank details while testing.
