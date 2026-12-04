@@ -209,6 +209,9 @@
             el("small", null, new Date(order.created_at).toLocaleString() + " · " +
               order.status.toUpperCase() + " · " + deliveryLabel)
           );
+          const payment = (order.payments || [])[0];
+          box.append(el("p", null, "Payment: " + String(payment?.status || "unpaid").replaceAll("_", " ").toUpperCase() +
+            (payment?.method ? " · " + String(payment.method).replaceAll("_", " ") : "")));
           box.append(el("p", null, "Delivery fee: " + money(order.delivery_fee || 0, account.business?.currency || "NGN")));
           if (order.courier_name) box.append(el("p", null, "Courier: " + order.courier_name));
           if (order.tracking_code) box.append(el("p", null, "Tracking code: " + order.tracking_code));
