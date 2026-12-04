@@ -22,8 +22,9 @@ begin
   select count(*) into v_count
   from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname='public' and p.prosecdef
-    and has_function_privilege('anon',p.oid,'execute');
-  if v_count > 0 then raise exception 'FAIL: anon can execute % SECURITY DEFINER functions',v_count; end if;
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and (p.proconfig is null or not ('search_path=""'=any(p.proconfig)));
+  if v_count > 0 then raise exception 'FAIL: % authenticated-callable SECURITY DEFINER functions lack an empty pinned search_path',v_count; end if;
 
   select count(*) into v_count
   from pg_constraint f
@@ -37,5 +38,5 @@ begin
     );
   if v_count > 0 then raise exception 'FAIL: % public foreign keys lack a leading-column index',v_count; end if;
 
-  raise notice 'PASS: public RLS, anon grants, RPC execution and FK index invariants.';
+  raise notice 'PASS: public RLS, anon grants, authenticated SECURITY DEFINER search_path and FK index invariants.';
 end $$;
