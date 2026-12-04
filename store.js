@@ -122,7 +122,8 @@
       box.append(row);
     }
     if (!cart.size) box.textContent = "Your cart is empty.";
-    const deliveryFee = Number(store.delivery_fee || 0);\n    $("cartTotal").textContent = money(subtotal() + deliveryFee);
+    const deliveryFee = Number(store.delivery_fee || 0);
+    $("cartTotal").textContent = money(subtotal() + deliveryFee);
     $("checkoutButton").disabled = !cart.size || subtotal() <= 0;
   }
 
