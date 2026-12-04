@@ -31,6 +31,7 @@ Deno.serve(async (req: Request) => {
   if (membershipError) return reply({ error: "Could not verify seller access" }, 500);
   const businessIds = (memberships || []).map((m: any) => m.business_id);
   const sellerRole = (id: string) => (memberships || []).some((m: any) => m.business_id === id && ["owner","admin","staff","viewer"].includes(m.role));
+  const sellerCanWrite = (id: string) => (memberships || []).some((m: any) => m.business_id === id && ["owner","admin","staff"].includes(m.role));
 
   if (action === "list") {
     const [sellerOrders, customerRows, notifications] = await Promise.all([
@@ -102,7 +103,7 @@ Deno.serve(async (req: Request) => {
     const message = String(body.message || "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(conversationId) || message.length < 1 || message.length > 4000) return reply({ error: "Write a message of 1–4,000 characters" }, 400);
     const { data: c } = await admin.from("marketplace_conversations").select("id,business_id,buyer_user_id,order_id").eq("id", conversationId).maybeSingle();
-    if (!c || !(c.buyer_user_id === user.id || sellerRole(c.business_id))) return reply({ error: "Conversation not found" }, 404);
+    if (!c || !(c.buyer_user_id === user.id || sellerCanWrite(c.business_id))) return reply({ error: "Conversation not found" }, 404);
     const { data: sent, error } = await admin.from("marketplace_messages").insert({ conversation_id: c.id, sender_id: user.id, body: message }).select("id,conversation_id,sender_id,body,created_at,read_at").single();
     if (error) return reply({ error: "Message could not be sent" }, 500);
     await admin.from("marketplace_conversations").update({ updated_at: new Date().toISOString() }).eq("id", c.id);
