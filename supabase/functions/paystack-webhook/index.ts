@@ -4,7 +4,7 @@ import { verifyPaystackSignature, verifyLegacyPaystackSignature } from "./signat
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-async function sendLoggedEmail(admin: any, details: { businessId: string; orderId: string; eventType: string; recipient: string; subject: string; html: string; resendKey: string; resendFrom: string }): Promise<boolean> {
+async function sendLoggedEmail(admin: any, details: { businessId: string; orderId: string; eventType: string; recipient: string; subject: string; html: string; brevoKey: string; brevoFrom: string }): Promise<boolean> {
   const { data: prior, error: lookupError } = await admin.from("notification_events")
     .select("id,status").eq("business_id", details.businessId).eq("order_id", details.orderId)
     .eq("event_type", details.eventType).eq("recipient_email", details.recipient)
@@ -24,13 +24,13 @@ async function sendLoggedEmail(admin: any, details: { businessId: string; orderI
     eventId = data.id;
   }
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST", headers: { Authorization: "Bearer " + details.resendKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: details.resendFrom, to: [details.recipient], subject: details.subject, html: details.html })
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST", headers: { accept: "application/json", "api-key": details.brevoKey, "content-type": "application/json" },
+      body: JSON.stringify({ sender: (() => { const m = details.brevoFrom.match(/^(.*?)\s*<([^<>]+)>$/); return m ? { name: m[1].trim() || "OmniBiz", email: m[2].trim() } : { name: "OmniBiz", email: details.brevoFrom.trim() }; })(), to: [{ email: details.recipient }], subject: details.subject, htmlContent: details.html })
     });
     const result = await response.json().catch(() => ({}));
     await admin.from("notification_events").update(response.ok
-      ? { status: "sent", provider_reference: result.id || null, sent_at: new Date().toISOString(), error_message: null }
+      ? { status: "sent", provider_reference: result.messageId || null, sent_at: new Date().toISOString(), error_message: null }
       : { status: "failed", error_message: String(result.message || "Email provider rejected the message").slice(0, 500) }
     ).eq("id", eventId);
     return response.ok;
@@ -138,9 +138,9 @@ Deno.serve(async (req: Request) => {
   }
 
   // Notifications are idempotent and can be retried safely when Paystack retries its webhook.
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  const resendFrom = Deno.env.get("RESEND_FROM_EMAIL");
-  if (resendKey && resendFrom && payment.order_id) {
+  const brevoKey = Deno.env.get("BREVO_API_KEY");
+  const brevoFrom = Deno.env.get("BREVO_FROM_EMAIL");
+  if (brevoKey && brevoFrom && payment.order_id) {
     const [{ data: prefs }, { data: business }, { data: order }] = await Promise.all([
       admin.from("notification_preferences").select("email_payment_received,email_customer_receipt,owner_email").eq("business_id", payment.business_id).maybeSingle(),
       admin.from("businesses").select("name").eq("id", payment.business_id).maybeSingle(),
@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
       const recipient = prefs?.owner_email || "";
       if (prefs?.email_payment_received !== false && recipient) {
         const ownerHtml = "<h2>Payment confirmed</h2><p>Your OmniBiz business received a verified payment.</p><p>Order: " + safe(order.reference) + "</p><p>Amount: NGN " + safe(amount) + "</p>" + (order.status === "cancelled" ? "<p>Attention: this payment arrived after the stock reservation expired. Contact the customer to arrange fulfilment or a refund.</p>" : "");
-        await sendLoggedEmail(admin, { businessId: payment.business_id, orderId: payment.order_id, eventType: "payment_received", recipient, subject: "Payment received · " + business.name, html: ownerHtml, resendKey, resendFrom });
+        await sendLoggedEmail(admin, { businessId: payment.business_id, orderId: payment.order_id, eventType: "payment_received", recipient, subject: "Payment received · " + business.name, html: ownerHtml, brevoKey, brevoFrom });
       }
       const customer = Array.isArray(order.customers) ? order.customers[0] : order.customers;
       if (prefs?.email_customer_receipt !== false && customer?.email) {
@@ -162,7 +162,7 @@ Deno.serve(async (req: Request) => {
         const trackingUrl = "https://omnibiz-platform.philipssamuel127.workers.dev/track-order.html?reference=" + encodeURIComponent(order.reference);
         const latePayment = order.status === "cancelled";
         const receiptHtml = "<div style='font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#101828'><h2>Payment receipt</h2><p>Hello " + safe(customer.name || "there") + ",</p><p>We have verified your payment for order <strong>" + safe(order.reference) + "</strong>.</p><table style='width:100%;border-collapse:collapse'><thead><tr><th style='text-align:left;padding:9px'>Item</th><th>Qty</th><th style='text-align:right'>Amount</th></tr></thead><tbody>" + lines + "</tbody></table><p style='text-align:right;font-size:18px'><strong>Total paid: NGN " + safe(amount) + "</strong></p><p>Payment reference: " + safe(reference) + "</p>" + (latePayment ? "<p style='padding:12px;background:#fff4e5;border-radius:8px'>Your payment arrived after the stock reservation expired. The store has been alerted and will contact you to arrange fulfilment or a refund.</p>" : "<p>Your payment has been confirmed. Thank you for your order.</p>") + "<p><a href='" + trackingUrl + "'>Track your order</a></p><p style='font-size:12px;color:#667085'>This receipt confirms payment received by the payment provider. Keep your order reference private.</p></div>";
-        await sendLoggedEmail(admin, { businessId: payment.business_id, orderId: payment.order_id, eventType: "customer_receipt", recipient: customer.email, subject: "Your payment receipt · " + order.reference, html: receiptHtml, resendKey, resendFrom });
+        await sendLoggedEmail(admin, { businessId: payment.business_id, orderId: payment.order_id, eventType: "customer_receipt", recipient: customer.email, subject: "Your payment receipt · " + order.reference, html: receiptHtml, brevoKey, brevoFrom });
       }
     }
   }
