@@ -143,3 +143,53 @@ body:has(.dashboard-wrap) .dashboard-notice{color:#e6f7ff!important}
 body:has(.dashboard-wrap) button,body:has(.dashboard-wrap) .button{
  color:#fff!important;font-weight:800;
 }
+
+
+/* Hard override for the Recent Orders card/table: prevent inherited white surfaces */
+body .dashboard-wrap .recent-orders-panel,
+body:has(.dashboard-wrap) .recent-orders-panel{
+  background:#081d31!important;
+  background-image:linear-gradient(145deg,#102f49 0%,#081d31 100%)!important;
+  color:#f4fbff!important;
+  border:1px solid #00e5ff!important;
+  box-shadow:0 0 0 1px #00e5ff33,0 0 28px #00cfff35!important;
+}
+body .dashboard-wrap .recent-orders-panel table,
+body .dashboard-wrap .recent-orders-panel thead,
+body .dashboard-wrap .recent-orders-panel tbody,
+body .dashboard-wrap .recent-orders-panel tr,
+body .dashboard-wrap .recent-orders-panel th,
+body .dashboard-wrap .recent-orders-panel td,
+body:has(.dashboard-wrap) .recent-orders-panel table,
+body:has(.dashboard-wrap) .recent-orders-panel thead,
+body:has(.dashboard-wrap) .recent-orders-panel tbody,
+body:has(.dashboard-wrap) .recent-orders-panel tr,
+body:has(.dashboard-wrap) .recent-orders-panel th,
+body:has(.dashboard-wrap) .recent-orders-panel td{
+  background-color:transparent!important;
+  background-image:none!important;
+  color:#f4fbff!important;
+}
+body .dashboard-wrap .recent-orders-panel thead,
+body:has(.dashboard-wrap) .recent-orders-panel thead{
+  background:#123d59!important;
+}
+body .dashboard-wrap .recent-orders-panel th,
+body:has(.dashboard-wrap) .recent-orders-panel th{
+  color:#63eaff!important;
+  border-color:#17617a!important;
+}
+body .dashboard-wrap .recent-orders-panel td,
+body:has(.dashboard-wrap) .recent-orders-panel td{
+  color:#f4fbff!important;
+  border-color:#17445f!important;
+}
+body .dashboard-wrap .recent-orders-panel .empty-state,
+body:has(.dashboard-wrap) .recent-orders-panel .empty-state{
+  background:transparent!important;
+  color:#d9f3ff!important;
+}
+body .dashboard-wrap .recent-orders-panel tbody tr:hover,
+body:has(.dashboard-wrap) .recent-orders-panel tbody tr:hover{
+  background:#16415b!important;
+}
