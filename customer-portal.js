@@ -121,7 +121,7 @@
     box.append(form);
   }
 
-  function addSupportSection(section, account, session) {
+  function addSupportSection(section, account, session) {\n    section.id = "customerInbox";
     const title = el("h3", null, "Customer support");
     const intro = el("p", null, "Ask the business a question or reply to an existing support request.");
     section.append(title, intro);
