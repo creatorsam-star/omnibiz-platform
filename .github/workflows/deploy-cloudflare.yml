@@ -24,3 +24,21 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.jsonc
+
+      - name: Smoke-test deployed marketplace
+        run: |
+          set -euo pipefail
+          url="https://omnibiz-platform.philipssamuel127.workers.dev/"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error "$url" -o /tmp/omnibiz-home.html; then
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "Cloudflare deployment did not return a successful response."
+              exit 1
+            fi
+            sleep 10
+          done
+          grep -q "OmniBiz — Discover and shop" /tmp/omnibiz-home.html
+          curl --fail --silent --show-error "${url}manifest.webmanifest" -o /tmp/omnibiz-manifest.json
+          node -e "const m=require('/tmp/omnibiz-manifest.json'); if(!m.name || !m.start_url || !m.icons?.length) process.exit(1); console.log('Marketplace HTML and PWA manifest smoke tests passed.')"
