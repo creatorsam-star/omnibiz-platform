@@ -2,6 +2,48 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+async function sendStorefrontOrderNotifications(db: any, input: any) {
+  const apiKey = Deno.env.get("BREVO_API_KEY");
+  const fromValue = Deno.env.get("BREVO_FROM_EMAIL");
+  if (!apiKey || !fromValue) return;
+  const { data: prefs, error } = await db.from("notification_preferences")
+    .select("owner_email,email_order_created,email_customer_receipt")
+    .eq("business_id", input.businessId).maybeSingle();
+  if (error) { console.error("Could not load storefront notification preferences", { orderId: input.orderId }); return; }
+  const senderMatch = fromValue.match(/^(.*?)\\s*<([^<>]+)>$/);
+  const sender = senderMatch ? { name: senderMatch[1].trim() || "OmniBiz", email: senderMatch[2].trim() } : { name: "OmniBiz", email: fromValue.trim() };
+  const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const send = async (eventType: string, recipient: string, subject: string, htmlContent: string) => {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) return;
+    const { data: log, error: logError } = await db.from("notification_events").insert({
+      business_id: input.businessId, order_id: input.orderId, event_type: eventType,
+      recipient_email: recipient, channel: "email", status: "queued"
+    }).select("id").single();
+    if (logError || !log) return;
+    try {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { accept: "application/json", "api-key": apiKey, "content-type": "application/json" },
+        body: JSON.stringify({ sender, to: [{ email: recipient }], subject, htmlContent })
+      });
+      const result = await response.json().catch(() => ({}));
+      await db.from("notification_events").update(response.ok
+        ? { status: "sent", provider_reference: result.messageId || null, sent_at: new Date().toISOString() }
+        : { status: "failed", error_message: String(result.message || "Brevo rejected email").slice(0, 500) }
+      ).eq("id", log.id);
+    } catch (e) {
+      await db.from("notification_events").update({ status: "failed", error_message: String(e).slice(0, 500) }).eq("id", log.id);
+    }
+  };
+  const owner = String(prefs?.owner_email || "").trim();
+  const total = "NGN " + Number(input.amount).toLocaleString("en-NG", { minimumFractionDigits: 2 });
+  const details = "<p>Order: <strong>" + esc(input.reference) + "</strong></p><p>Customer: " + esc(input.customerName) + "</p><p>Total: " + esc(total) + "</p><p>Payment: " + esc(input.paymentMethod.replaceAll("_", " ")) + "</p>";
+  if (owner && prefs?.email_order_created !== false) await send("order_created", owner, "New storefront order · " + input.businessName, "<h2>New order received</h2>" + details);
+  if (input.customerEmail && prefs?.email_customer_receipt !== false && input.customerEmail.toLowerCase() !== owner.toLowerCase()) {
+    await send("customer_receipt", input.customerEmail, "Your order confirmation · " + input.businessName, "<h2>Thank you for your order</h2><p>Hello " + esc(input.customerName) + ", your order was received.</p>" + details + "<p>Keep this reference for tracking: " + esc(input.reference) + "</p>");
+  }
+}
+
 Deno.serve(async(req:Request)=>{
 if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
 if(req.method!=="POST")return reply({error:"Method not allowed"},405);
@@ -61,5 +103,6 @@ if(paymentMethod==="pay_before_delivery"){
  }
  authorizationUrl=candidate;
 }
+try { await sendStorefrontOrderNotifications(db, { businessId: b.id, orderId: o.id, reference: o.reference, businessName: b.name, customerName: name, customerEmail: email, amount: total, paymentMethod }); } catch (e) { console.error("Storefront order notification failed", { orderId: o.id, error: String(e) }); }
 const message=paymentMethod==="wallet"?"Order placed and paid with your OmniBiz wallet.":paymentMethod==="pay_before_delivery"?"Order created. Complete payment securely before the seller dispatches it.":"Order placed. Pay cash when your order is delivered.";
 return reply({order_reference:o.reference,confirmation_token:confirmationToken,payment_method:paymentMethod,authorization_url:authorizationUrl,message},201)});
