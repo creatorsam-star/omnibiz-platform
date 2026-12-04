@@ -28,3 +28,7 @@ The buyer must sign in to the customer portal once using the same confirmed emai
 
 ## Verification and rollout
 The migration adds RLS-protected tables and order/payment/message notification triggers. GitHub Actions checks the browser JavaScript and type-checks the new Edge Function. The Edge Function is deployed to the connected Supabase project. Run buyer and seller end-to-end checks with test accounts before using real customer orders.
+
+
+## Service-role access correction
+A follow-up database migration restores the minimum table privileges required by the server-side inbox function. The Stage 4 privilege hardening had left `service_role` without SELECT on `business_members`, which caused the seller-access lookup to fail even though the seller membership row and role were valid. The correction grants only the inbox function's required table operations to `service_role`; browser roles remain restricted by RLS and do not receive the service-role key.
