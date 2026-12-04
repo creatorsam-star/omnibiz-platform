@@ -28,6 +28,7 @@
         <label>Customer email<input name="customerEmail" type="email" maxlength="254" placeholder="Needed for online checkout"></label>
         <label>Item / description<input id="orderItem" name="item" required maxlength="100" placeholder="What did they order?"></label>
         <label>Unit price (₦)<input id="orderAmount" name="amount" type="number" min="0" step="0.01" required placeholder="e.g. 5000"></label>
+        <label>Delivery / transport fee (₦)<input id="orderDeliveryFee" name="deliveryFee" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
         <label>Quantity<input id="orderQuantity" name="quantity" type="number" min="1" step="1" value="1" required></label>
         <label>Order status<select id="orderStatus" name="status"><option>Pending</option><option>Processing</option><option>Cancelled</option></select></label>
         <button class="button" type="submit">Create order</button>
