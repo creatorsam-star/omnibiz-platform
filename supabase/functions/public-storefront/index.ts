@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
 
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: business, error: businessError } = await db.from("businesses")
-    .select("id,name,currency,storefront_slug,storefront_enabled,storefront_tagline,storefront_announcement,storefront_theme_color,storefront_logo_url,storefront_contact_phone")
+    .select("id,name,currency,storefront_delivery_fee,storefront_slug,storefront_enabled,storefront_tagline,storefront_announcement,storefront_theme_color,storefront_logo_url,storefront_contact_phone")
     .ilike("storefront_slug", slug).eq("storefront_enabled", true).maybeSingle();
 
   if (businessError) return respond({ error: "Could not load this store" }, 500);
@@ -112,6 +112,7 @@ Deno.serve(async (req: Request) => {
       name: business.name,
       slug: business.storefront_slug,
       currency: business.currency,
+      delivery_fee: Number(business.storefront_delivery_fee || 0),
       tagline: business.storefront_tagline || "",
       announcement: business.storefront_announcement || "",
       theme_color: /^#[0-9a-fA-F]{6}$/.test(business.storefront_theme_color || "") ? business.storefront_theme_color : "#175cd3",
