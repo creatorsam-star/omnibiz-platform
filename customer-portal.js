@@ -107,8 +107,8 @@
           business_id: account.business_id,
           subject: "Order issue · " + order.reference,
           description: "Order reference: " + order.reference +
-            "\\nIssue type: " + category.options[category.selectedIndex].text +
-            "\\nDetails: " + details.value.trim()
+            "\nIssue type: " + category.options[category.selectedIndex].text +
+            "\nDetails: " + details.value.trim()
         });
         form.replaceChildren(el("p", null,
           "Your report has been sent to the seller's support inbox. Do not confirm receipt unless you have physically received the goods."));
