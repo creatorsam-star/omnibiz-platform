@@ -30,6 +30,7 @@ jobs:
           deno check supabase/functions/create-storefront-order/index.ts
           deno check supabase/functions/public-order-status/index.ts
           deno check supabase/functions/customer-portal/index.ts
+          deno check supabase/functions/marketplace-inbox/index.ts
       - name: Type-check Paystack Edge Functions
         run: |
           deno check supabase/functions/paystack-initialize/index.ts
