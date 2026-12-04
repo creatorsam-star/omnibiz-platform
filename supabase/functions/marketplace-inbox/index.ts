@@ -51,8 +51,9 @@ Deno.serve(async (req: Request) => {
       if (r.error) return reply({ error: "Could not load your purchases" }, 500);
       buyerOrders = r.data || [];
     }
+    const normalizeOrder = (o: any) => ({ ...o, customers: Array.isArray(o.customers) ? (o.customers[0] || null) : o.customers, businesses: Array.isArray(o.businesses) ? (o.businesses[0] || null) : o.businesses, viewer_role: "buyer" });
     const orderMap = new Map<string, any>();
-    for (const o of [...(sellerOrders.data || []).map((x: any) => ({ ...x, viewer_role: "seller" })), ...buyerOrders.map((x: any) => ({ ...x, viewer_role: "buyer" }))]) {
+    for (const o of [...(sellerOrders.data || []).map((x: any) => ({ ...normalizeOrder(x), viewer_role: "seller" })), ...buyerOrders.map(normalizeOrder)]) {
       const prev = orderMap.get(o.id);
       orderMap.set(o.id, prev?.viewer_role === "seller" ? prev : o);
     }
@@ -70,7 +71,8 @@ Deno.serve(async (req: Request) => {
     const { data: order, error } = await admin.from("orders").select("id,business_id,customer_id,reference,customers(email)").eq("id", orderId).maybeSingle();
     if (error || !order) return reply({ error: "Order not found" }, 404);
     const isSeller = sellerRole(order.business_id);
-    const customerEmail = order.customers?.email || "";
+    const customerRelation = Array.isArray(order.customers) ? order.customers[0] : order.customers;
+    const customerEmail = customerRelation?.email || "";
     const isBuyer = customerEmail && customerEmail.toLowerCase() === user.email.toLowerCase();
     if (!isSeller && !isBuyer) return reply({ error: "You are not a participant in this order" }, 403);
     let buyerUserId = user.id;
