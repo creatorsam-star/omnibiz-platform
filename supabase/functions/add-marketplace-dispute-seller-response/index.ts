@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { notifyMarketplaceDispute } from "./notify.ts";
+import { isSellerDisputeResponse } from "../marketplace-dispute-shared/validation.ts";
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -21,7 +22,7 @@ Deno.serve(async(req:Request)=>{
  const message=String(body.message||"").trim();
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(disputeId))
   return reply({error:"Invalid dispute."},400);
- if(message.length<3||message.length>5000)return reply({error:"Response must be between 3 and 5000 characters."},400);
+ if(!isSellerDisputeResponse(message))return reply({error:"Response must be between 3 and 5000 characters."},400);
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(user.id));
  const userHash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
  const {data:allowed,error:rateError}=await admin.rpc("consume_edge_rate_limit",{p_scope:"marketplace_seller_dispute_reply",p_key_hash:userHash,p_limit:10,p_window_seconds:900});
