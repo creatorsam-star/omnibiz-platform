@@ -3,7 +3,7 @@
 ## Delivered
 - A separate `inbox.html` page for private order conversations and account notifications.
 - Buyers see orders associated with their confirmed sign-in email; sellers see orders belonging to their businesses.
-- One conversation per order and buyer account. Messages are text-only, limited to 4,000 characters.
+- One conversation per order and buyer account. Messages support text and private JPEG/PNG/WebP image attachments (up to 5 MB per image); text is limited to 4,000 characters.
 - In-app notifications are created for new orders, order-status changes, delivery-status changes, successful payment-record statuses, and new messages.
 - Supabase Realtime subscriptions refresh message and notification views, with a 20-second refresh fallback.
 - Conversations and messages are restricted to the buyer account and business members. Notifications are restricted to the recipient.
@@ -20,7 +20,7 @@ The buyer must sign in to the customer portal once using the same confirmed emai
 - The Edge Function keeps JWT verification enabled; the service-role key is never sent to the browser.
 
 ## Current boundaries
-- Messaging is currently text-only; image/file attachments are not enabled.
+- Image attachments are private and limited to JPEG, PNG or WebP up to 5 MB. Other files are not accepted.
 - Notifications are in-app and update while the inbox is open. Native browser push / background push is not enabled.
 - Email and WhatsApp notifications are not sent by this inbox feature.
 - The user must sign in to their customer account once before a seller can initiate a conversation with them.
