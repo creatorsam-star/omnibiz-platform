@@ -102,6 +102,28 @@
     installPrompt = null;
     document.getElementById("omnibizInstallPrompt")?.remove();
   });
+
+  // iOS browsers do not expose beforeinstallprompt; show the native Add to Home Screen steps.
+  const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOSDevice && !isStandalone) {
+    window.setTimeout(() => {
+      if (dismissedThisSession() || document.getElementById("omnibizInstallPrompt")) return;
+      const wrap = document.createElement("aside");
+      wrap.id = "omnibizInstallPrompt";
+      wrap.className = "install-app-wrap";
+      wrap.setAttribute("aria-label", "Add OmniBiz to your Home Screen");
+      wrap.setAttribute("role", "region");
+      wrap.innerHTML = '<p><strong>Add OmniBiz to your Home Screen</strong><br><span>Tap your browser Share button, then choose “Add to Home Screen”.</span></p><button type="button" id="omnibizIOSInstallGotIt">Got it</button><button type="button" class="install-app-close" aria-label="Dismiss install instructions">×</button>';
+      const dismiss = () => {
+        try { sessionStorage.setItem("omnibiz-install-dismissed", "1"); } catch {}
+        wrap.remove();
+      };
+      wrap.querySelector("#omnibizIOSInstallGotIt").addEventListener("click", dismiss);
+      wrap.querySelector(".install-app-close").addEventListener("click", dismiss);
+      document.body.append(wrap);
+    }, 1800);
+  }
   // Global save/completion feedback: a small animated check toast for successful actions.
   (() => {
     if (window.__omnibizSuccessFeedbackReady) return;
