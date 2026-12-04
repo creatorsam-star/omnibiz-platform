@@ -326,7 +326,7 @@
       const statusBox = $("storeStatus");
       statusBox.replaceChildren();
       const success = document.createElement("p");
-      success.textContent = data.payment_method === "wallet" ? "Order " + data.order_reference + " placed and paid successfully with your OmniBiz wallet." : "Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.";
+      success.textContent = data.payment_method === "wallet" ? "Order " + data.order_reference + " placed and paid successfully with your OmniBiz wallet." : data.payment_method === "pay_before_delivery" ? "Order " + data.order_reference + " created. Complete online payment before dispatch." : "Order " + data.order_reference + " placed successfully. Pay cash when your order is delivered.";
       const privateLink = document.createElement("a");
       privateLink.href = trackingUrl;
       privateLink.textContent = "Open your private tracking and delivery-confirmation link";
@@ -334,10 +334,20 @@
       privateLink.style.marginTop = "8px";
       privateLink.style.fontWeight = "700";
       statusBox.append(success, privateLink);
+      if (data.authorization_url) {
+        const payLink = document.createElement("a");
+        payLink.href = data.authorization_url;
+        payLink.textContent = "Continue to secure Paystack payment";
+        payLink.style.display = "inline-block";
+        payLink.style.marginTop = "10px";
+        payLink.style.fontWeight = "700";
+        statusBox.append(payLink);
+      }
       cart.clear();
       saveCart();
       renderCart();
-      button.textContent = "Order placed";
+      button.textContent = data.authorization_url ? "Redirecting to payment…" : "Order placed";
+      if (data.authorization_url) location.assign(data.authorization_url);
     } catch (error) {
       status(error.message || "Checkout could not be started.");
       button.disabled = false; button.textContent = "Try checkout again";
