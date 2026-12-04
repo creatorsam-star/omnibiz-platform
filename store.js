@@ -25,6 +25,53 @@
   if (!slug) { status("This store link is incomplete."); return; }
   if (!base || !config.anonKey) { status("Store connection is not configured."); return; }
 
+  // Buyer image viewer: tap any product photo to open a full-screen gallery.
+  let imageViewer, viewerImage, viewerIndex = 0, viewerGallery = [];
+  function ensureImageViewer() {
+    if (imageViewer) return;
+    imageViewer = document.createElement("div");
+    imageViewer.className = "ob-image-viewer";
+    imageViewer.hidden = true;
+    imageViewer.setAttribute("role", "dialog");
+    imageViewer.setAttribute("aria-modal", "true");
+    imageViewer.setAttribute("aria-label", "Product image gallery");
+    imageViewer.innerHTML = '<button type="button" class="ob-viewer-close" aria-label="Close image viewer">×</button><button type="button" class="ob-viewer-prev" aria-label="Previous image">‹</button><img alt="Product enlarged view"><button type="button" class="ob-viewer-next" aria-label="Next image">›</button><div class="ob-viewer-count" aria-live="polite"></div>';
+    document.body.append(imageViewer);
+    viewerImage = imageViewer.querySelector("img");
+    imageViewer.querySelector(".ob-viewer-close").addEventListener("click", closeImageViewer);
+    imageViewer.querySelector(".ob-viewer-prev").addEventListener("click", () => showViewerImage(viewerIndex - 1));
+    imageViewer.querySelector(".ob-viewer-next").addEventListener("click", () => showViewerImage(viewerIndex + 1));
+    imageViewer.addEventListener("click", event => { if (event.target === imageViewer) closeImageViewer(); });
+    document.addEventListener("keydown", event => {
+      if (imageViewer.hidden) return;
+      if (event.key === "Escape") closeImageViewer();
+      if (event.key === "ArrowLeft") showViewerImage(viewerIndex - 1);
+      if (event.key === "ArrowRight") showViewerImage(viewerIndex + 1);
+    });
+  }
+  function showViewerImage(index) {
+    if (!viewerGallery.length) return;
+    viewerIndex = (index + viewerGallery.length) % viewerGallery.length;
+    viewerImage.src = viewerGallery[viewerIndex];
+    imageViewer.querySelector(".ob-viewer-count").textContent = (viewerIndex + 1) + " / " + viewerGallery.length;
+    imageViewer.querySelector(".ob-viewer-prev").hidden = viewerGallery.length < 2;
+    imageViewer.querySelector(".ob-viewer-next").hidden = viewerGallery.length < 2;
+  }
+  function openImageViewer(gallery, index = 0, alt = "Product image") {
+    ensureImageViewer();
+    viewerGallery = gallery;
+    viewerImage.alt = alt;
+    showViewerImage(index);
+    imageViewer.hidden = false;
+    document.body.classList.add("ob-viewer-open");
+    imageViewer.querySelector(".ob-viewer-close").focus();
+  }
+  function closeImageViewer() {
+    if (!imageViewer) return;
+    imageViewer.hidden = true;
+    document.body.classList.remove("ob-viewer-open");
+  }
+
   function saveCart() { try { localStorage.setItem(cartKey, JSON.stringify([...cart])); } catch (_) {} }
 
   function subtotal() {
@@ -118,7 +165,7 @@
       const cat = document.createElement("span");
       cat.className = "store-category"; cat.textContent = product.category;
       const gallery=[...(product.image_urls||[]),...(product.image_url?[product.image_url]:[])].filter((v,i,a)=>v&&a.indexOf(v)===i);
-      if (gallery.length) { const photo = document.createElement("img"); photo.className = "store-product-image"; photo.src = gallery[0]; photo.alt = product.name; photo.loading = "lazy"; card.append(photo); if(gallery.length>1){const thumbs=document.createElement("div");thumbs.style.cssText="display:flex;gap:6px;overflow:auto;margin:-3px 0 8px";gallery.slice(1).forEach(src=>{const im=document.createElement("img");im.src=src;im.alt=product.name+" additional view";im.style.cssText="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer";im.onclick=()=>photo.src=src;thumbs.append(im)});card.append(thumbs)} }
+      if (gallery.length) { let selectedImage=0; const photo = document.createElement("img"); photo.className = "store-product-image"; photo.src = gallery[0]; photo.alt = product.name + " — tap to enlarge"; photo.loading = "lazy"; photo.tabIndex=0; photo.setAttribute("role","button"); photo.setAttribute("aria-label","View "+product.name+" images"); const openGallery=()=>openImageViewer(gallery,selectedImage,product.name); photo.addEventListener("click",openGallery); photo.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openGallery()}}); card.append(photo); if(gallery.length>1){const thumbs=document.createElement("div");thumbs.className="store-image-thumbnails";gallery.forEach((src,index)=>{const im=document.createElement("img");im.src=src;im.alt=product.name+" image "+(index+1);im.loading="lazy";im.tabIndex=0;im.setAttribute("role","button");im.setAttribute("aria-label","View image "+(index+1));im.onclick=()=>{selectedImage=index;photo.src=src};im.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();selectedImage=index;photo.src=src}};thumbs.append(im)});card.append(thumbs)} }
       const title = document.createElement("h2"); title.textContent = product.name;
       const desc = document.createElement("p");
       desc.textContent = product.description || "Quality product from " + store.name + ".";
