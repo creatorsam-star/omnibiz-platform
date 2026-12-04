@@ -217,23 +217,23 @@
             box.append(el("p", null, "You confirmed receipt: " + new Date(order.customer_confirmed_at).toLocaleString()));
           } else if (delivery === "delivered") {
             box.append(el("p", "portal-review", "Important: the seller's delivery update is not proof that you received the goods. Confirm only after the goods are physically with you."));
-            const confirm = el("button", null, "I have received my order");
-            confirm.type = "button";
-            confirm.addEventListener("click", async () => {
-              if (!confirm("Confirm that you have physically received all items in this order?")) return;
-              confirm.disabled = true;
-              confirm.textContent = "Confirming…";
+            const confirmButton = el("button", null, "I have received my order");
+            confirmButton.type = "button";
+            confirmButton.addEventListener("click", async () => {
+              if (!window.confirm("Confirm that you have physically received all items in this order?")) return;
+              confirmButton.disabled = true;
+              confirmButton.textContent = "Confirming…";
               try {
                 await api(session, { action: "confirm_delivery", order_id: order.id });
                 await load();
                 status("Receipt confirmed. Thank you.");
               } catch (error) {
                 status(error.message);
-                confirm.disabled = false;
-                confirm.textContent = "I have received my order";
+                confirmButton.disabled = false;
+                confirmButton.textContent = "I have received my order";
               }
             });
-            box.append(confirm);
+            box.append(confirmButton);
           } else if (delivery !== "not_required") {
             box.append(el("p", null, "You can confirm receipt here after the seller updates the delivery status to delivered."));
           }
