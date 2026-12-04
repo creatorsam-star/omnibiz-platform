@@ -1,7 +1,7 @@
 (() => {
  const $=id=>document.getElementById(id),list=$("deliveryList"),mode=$("deliveryMode");
  let allOrders=[],activeFilter="all";
- const statuses=[["pending","Pending"],["preparing","Preparing"],["dispatched","Dispatched"],["delivered","Delivered"],["failed","Delivery failed"],["returned","Returned"],["not_required","Not required"]];
+ const statuses=[["pending","Pending"],["preparing","Preparing"],["dispatched","Dispatched"],["delivered","Delivered (awaiting buyer confirmation)"],["failed","Delivery failed"],["returned","Returned"],["not_required","Not required"]];
  const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(Number(n)||0);
  const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x};
  function field(label,value,type="text",wide=false){const wrap=el("label",wide?"wide":"",label),input=type==="textarea"?el("textarea"):el("input");if(type!=="textarea")input.type=type;input.value=value||"";wrap.append(input);return {wrap,input}}
