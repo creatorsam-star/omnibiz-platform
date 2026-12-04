@@ -10,11 +10,11 @@ async function sendStorefrontOrderNotifications(db: any, input: any) {
     .select("owner_email,email_order_created,email_customer_receipt")
     .eq("business_id", input.businessId).maybeSingle();
   if (error) { console.error("Could not load storefront notification preferences", { orderId: input.orderId }); return; }
-  const senderMatch = fromValue.match(/^(.*?)\\s*<([^<>]+)>$/);
+  const senderMatch = fromValue.match(/^(.*?)\s*<([^<>]+)>$/);
   const sender = senderMatch ? { name: senderMatch[1].trim() || "OmniBiz", email: senderMatch[2].trim() } : { name: "OmniBiz", email: fromValue.trim() };
   const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const send = async (eventType: string, recipient: string, subject: string, htmlContent: string) => {
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient)) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) return;
     const { data: log, error: logError } = await db.from("notification_events").insert({
       business_id: input.businessId, order_id: input.orderId, event_type: eventType,
       recipient_email: recipient, channel: "email", status: "queued"
