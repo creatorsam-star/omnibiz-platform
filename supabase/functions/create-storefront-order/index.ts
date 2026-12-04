@@ -89,7 +89,7 @@ if(paymentMethod==="pay_before_delivery"){
  const callbackUrl="https://omnibiz-platform.philipssamuel127.workers.dev/track-order.html?order_reference="+encodeURIComponent(o.reference);
  let initResponse:Response;
  try{
-  initResponse=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+paystackSecret,"Content-Type":"application/json"},body:JSON.stringify({email,amount:kobo,reference,currency:"NGN",callback_url:callbackUrl,metadata:{order_id:o.id,order_reference:o.reference,business_id:b.id,source:"omnibiz_storefront"}})});
+  initResponse=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+paystackSecret,"Content-Type":"application/json"},body:JSON.stringify({email,amount:kobo,reference,currency:"NGN",channels:["card","bank_transfer"],callback_url:callbackUrl,metadata:{order_id:o.id,order_reference:o.reference,business_id:b.id,source:"omnibiz_storefront"}})});
  }catch{
   await db.from("orders").update({status:"cancelled"}).eq("id",o.id);
   await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);
