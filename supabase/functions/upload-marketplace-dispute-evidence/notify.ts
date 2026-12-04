@@ -56,7 +56,7 @@ export async function notifyMarketplaceDispute(admin: any, eventId: string) {
         escapeHtml(event.message || event.event_type) + "</blockquote>" +
         "<p>Sign in to OmniBiz to review the dispute securely. Do not reply to this automated email.</p></div>";
 
-      const senderMatch = from.match(/^(.*?)\\s*<([^<>]+)>$/);
+      const senderMatch = from.match(/^(.*?)\s*<([^<>]+)>$/);
       const sender = senderMatch
         ? { name: senderMatch[1].trim() || "OmniBiz", email: senderMatch[2].trim() }
         : { name: "OmniBiz", email: from.trim() };
