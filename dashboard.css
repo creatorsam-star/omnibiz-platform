@@ -193,3 +193,8 @@ body .dashboard-wrap .recent-orders-panel tbody tr:hover,
 body:has(.dashboard-wrap) .recent-orders-panel tbody tr:hover{
   background:#16415b!important;
 }
+
+/* Keep order navigation focused and make order alerts actionable */
+body:has(.dashboard-wrap) .seller-alert-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+body:has(.dashboard-wrap) .seller-alert-actions a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:600px){body:has(.dashboard-wrap) .seller-alert-actions{width:100%}body:has(.dashboard-wrap) .seller-alert-actions>*{flex:1}}
