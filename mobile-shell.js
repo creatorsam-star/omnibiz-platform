@@ -102,4 +102,59 @@
     installPrompt = null;
     document.getElementById("omnibizInstallPrompt")?.remove();
   });
+  // Global save/completion feedback: a small animated check toast for successful actions.
+  (() => {
+    if (window.__omnibizSuccessFeedbackReady) return;
+    window.__omnibizSuccessFeedbackReady = true;
+    const style = document.createElement("style");
+    style.textContent = `
+      #omnibizSuccessToast{position:fixed;z-index:10050;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,18px) scale(.96);display:flex;align-items:center;gap:10px;max-width:min(92vw,390px);padding:11px 16px 11px 12px;border-radius:999px;background:#102a1b;color:#fff;box-shadow:0 12px 34px #10182835;font:600 14px/1.3 system-ui,-apple-system,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
+      #omnibizSuccessToast.is-visible{opacity:1;transform:translate(-50%,0) scale(1)}
+      #omnibizSuccessToast .omni-check{width:25px;height:25px;flex:0 0 25px;border-radius:50%;display:grid;place-items:center;background:#16a34a;animation:omniCheckPop .38s cubic-bezier(.2,1.5,.4,1) both}
+      #omnibizSuccessToast svg{width:16px;height:16px;stroke:white;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      @keyframes omniCheckPop{0%{transform:scale(0) rotate(-25deg)}75%{transform:scale(1.18) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+      @media(prefers-reduced-motion:reduce){#omnibizSuccessToast,#omnibizSuccessToast .omni-check{transition:none;animation:none}}
+    `;
+    document.head.append(style);
+    const toast=document.createElement("div");
+    toast.id="omnibizSuccessToast";
+    toast.setAttribute("role","status");
+    toast.setAttribute("aria-live","polite");
+    toast.innerHTML='<span class="omni-check" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-9"/></svg></span><span class="omni-message">Saved successfully</span>';
+    document.body.append(toast);
+    let hideTimer=null,lastMessage="",lastShown=0;
+    window.omnibizSuccess=function(message="Completed successfully"){
+      const clean=String(message||"Completed successfully").replace(/\\s+/g," ").trim().slice(0,110);
+      const now=Date.now();
+      if(!clean || (clean===lastMessage && now-lastShown<1400))return;
+      lastMessage=clean;lastShown=now;
+      toast.querySelector(".omni-message").textContent=clean;
+      toast.classList.remove("is-visible");
+      void toast.offsetWidth;
+      toast.classList.add("is-visible");
+      clearTimeout(hideTimer);
+      hideTimer=setTimeout(()=>toast.classList.remove("is-visible"),2600);
+    };
+    const successWords=/\\b(saved|successfully|created|updated|deleted|removed|uploaded|published|sent|completed|connected|disconnected|submitted|paid|reversed|invited|copied|enabled|disabled|approved|confirmed|cancelled|canceled)\\b/i;
+    const candidate=el=>el?.closest?.('[role="status"],[aria-live],[id*="status" i],[id*="Status"]');
+    const report=el=>{
+      const node=candidate(el);
+      if(!node || node===toast || !node.isConnected)return;
+      const message=(node.innerText||node.textContent||"").replace(/\\s+/g," ").trim();
+      if(message && successWords.test(message) && !/^(saving|loading|connecting|processing|uploading)\\b/i.test(message)){
+        window.omnibizSuccess(message);
+      }
+    };
+    const observer=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==="characterData")report(record.target.parentElement);
+        else if(record.type==="childList"){
+          report(record.target);
+          record.addedNodes.forEach(n=>{if(n.nodeType===1)report(n)});
+        }
+      }
+    });
+    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+  })();
+
 })();
