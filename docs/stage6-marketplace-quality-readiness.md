@@ -44,3 +44,11 @@ The new CI and deployment workflows are triggered by the Stage 6 commits. Their 
 No paid services, subscriptions or infrastructure upgrades are required for this stage. Existing provider credentials remain the owner's responsibility and are not requested or stored here.
 
 **Status:** Stage 6 code and automated checks are implemented. Production launch is still blocked on the external payment, real-account acceptance, operational and legal gates above. OmniBiz remains a development preview.
+
+## Verified GitHub Actions results — 4 December 2026
+
+- Validation run #698 (run ID 47398506270): passed. Browser JavaScript syntax, local asset references, all configured Edge Function type checks, new shared validation type check, marketplace dispute regression tests, customer portal tests and Paystack signature tests all passed.
+- Cloudflare deployment run #418 (run ID 47398506288): passed. The live Worker deployed successfully; homepage, PWA manifest and public marketplace API smoke checks passed. The public marketplace API returned the expected products/categories shape and reported 1 published product during this check.
+- GitHub Pages fallback run #1032 (run ID 47398506340): build and deploy both passed.
+
+These results verify the automated checks and deployed public catalogue endpoint at the time of the run. They do not certify payment collection, refunds, dispute resolution with real buyer/seller identities or production operations.
