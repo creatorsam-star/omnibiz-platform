@@ -43,7 +43,7 @@ if(paymentMethod==="wallet"){
 const confirmationToken=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,"0")).join("");const tokenDigest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(confirmationToken));const tokenHash=[...new Uint8Array(tokenDigest)].map(x=>x.toString(16).padStart(2,"0")).join("");const {error:tokenError}=await db.rpc("store_order_confirmation_token",{target_order:o.id,target_hash:tokenHash});if(tokenError){await db.from("orders").update({status:"cancelled"}).eq("id",o.id);await db.from("payment_records").update({status:"failed"}).eq("order_id",o.id);return reply({error:"Could not prepare your private delivery confirmation link. The order was cancelled; please try again."},500)}let authorizationUrl:string|null=null;
 if(paymentMethod==="pay_before_delivery"){
  const paystackSecret=Deno.env.get("PAYSTACK_SECRET_KEY")!;
- const callbackUrl="https://omnibiz-platform.philipssamuel127.workers.dev/track-order.html?reference="+encodeURIComponent(o.reference);
+ const callbackUrl="https://omnibiz-platform.philipssamuel127.workers.dev/track-order.html?order_reference="+encodeURIComponent(o.reference);
  let initResponse:Response;
  try{
   initResponse=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{Authorization:"Bearer "+paystackSecret,"Content-Type":"application/json"},body:JSON.stringify({email,amount:kobo,reference,currency:"NGN",callback_url:callbackUrl,metadata:{order_id:o.id,order_reference:o.reference,business_id:b.id,source:"omnibiz_storefront"}})});
