@@ -71,6 +71,56 @@
     box.append(form);
   }
 
+  function addOrderProblemForm(box, account, order, session) {
+    const form = el("form", "portal-review");
+    form.append(el("strong", null, "Haven't received it or something is wrong?"));
+    const category = el("select");
+    [
+      ["not_received", "I have not received this order"],
+      ["missing_items", "Some items are missing"],
+      ["wrong_item", "I received the wrong item"],
+      ["damaged_item", "The item arrived damaged"],
+      ["other", "Other problem"]
+    ].forEach(([value, label]) => {
+      const option = el("option", null, label);
+      option.value = value;
+      category.append(option);
+    });
+    const details = el("textarea");
+    details.placeholder = "Explain what happened (at least 10 characters)";
+    details.minLength = 10;
+    details.maxLength = 5000;
+    details.required = true;
+    const send = el("button", null, "Report a problem");
+    send.type = "submit";
+    form.append(category, details, send);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (details.value.trim().length < 10) {
+        status("Please add at least 10 characters explaining the problem.");
+        return;
+      }
+      send.disabled = true;
+      try {
+        await api(session, {
+          action: "create_support_ticket",
+          business_id: account.business_id,
+          subject: "Order issue · " + order.reference,
+          description: "Order reference: " + order.reference +
+            "\\nIssue type: " + category.options[category.selectedIndex].text +
+            "\\nDetails: " + details.value.trim()
+        });
+        form.replaceChildren(el("p", null,
+          "Your report has been sent to the seller's support inbox. Do not confirm receipt unless you have physically received the goods."));
+        status("Your order problem report was submitted.");
+      } catch (error) {
+        status(error.message);
+        send.disabled = false;
+      }
+    });
+    box.append(form);
+  }
+
   function addSupportSection(section, account, session) {
     const title = el("h3", null, "Customer support");
     const intro = el("p", null, "Ask the business a question or reply to an existing support request.");
@@ -240,6 +290,7 @@
           } else if (delivery !== "not_required") {
             box.append(el("p", null, "You can confirm receipt here after the seller updates the delivery status to delivered."));
           }
+          if (String(order.status || "").toLowerCase() !== "cancelled") addOrderProblemForm(box, account, order, session);
           for (const item of order.order_items || []) {
             box.append(el("p", null, item.item_name + " × " + item.quantity));
             if (received) addReviewForm(box, order, item, session);
