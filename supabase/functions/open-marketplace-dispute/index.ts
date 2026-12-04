@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { notifyMarketplaceDispute } from "./notify.ts";
+import { isConfirmationToken, isDisputeCategory, isDisputeDescription, isOrderReference } from "../marketplace-dispute-shared/validation.ts";
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async(req:Request)=>{
@@ -18,8 +19,8 @@ Deno.serve(async(req:Request)=>{
  let body:any;try{body=await req.json()}catch{return reply({error:"Invalid request."},400)}
  const reference=String(body.reference||"").trim().toUpperCase(),token=String(body.confirmation_token||"").trim();
  const category=String(body.category||"other"),description=String(body.description||"").trim();
- if(!/^OB-[A-F0-9]{20}$/.test(reference)||!/^[a-f0-9]{64}$/i.test(token))return reply({error:"Use the private order tracking link to report a problem."},400);
- if(!["not_received","wrong_item","damaged_item","missing_items","seller_non_delivery","buyer_misconduct","payment_issue","other"].includes(category)||description.length<10||description.length>5000)return reply({error:"Choose a problem type and describe it in at least 10 characters."},400);
+ if(!isOrderReference(reference)||!isConfirmationToken(token))return reply({error:"Use the private order tracking link to report a problem."},400);
+ if(!isDisputeCategory(category)||!isDisputeDescription(description))return reply({error:"Choose a problem type and describe it in at least 10 characters."},400);
  const {data:order,error:orderError}=await db.from("orders").select("id,status").eq("reference",reference).maybeSingle();
  if(orderError||!order)return reply({error:"Order not found."},404);
  const tokenBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
