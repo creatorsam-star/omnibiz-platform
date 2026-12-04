@@ -190,3 +190,8 @@ The public homepage is a mobile-first, multi-seller product discovery page. It l
 - Cloudflare deployment smoke tests now call the public marketplace API and verify the products/categories response shape in addition to the homepage and PWA manifest.
 - See [Stage 6 marketplace quality and readiness](docs/stage6-marketplace-quality-readiness.md) for implementation details and remaining production gates.
 - Stage 6 does not enable live payments or certify production readiness; test credentials, webhook setup, real-account buyer/seller acceptance tests, backups, support ownership and policy reviews remain release gates.
+
+
+## Buyer and seller inbox
+
+Private order messaging and in-app order/payment/delivery notifications are available separately from the existing customer-care Support Inbox. See [the inbox implementation notes](docs/buyer-seller-inbox.md).
