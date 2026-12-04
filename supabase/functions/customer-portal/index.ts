@@ -48,6 +48,42 @@ Deno.serve(async (req: Request) => {
     }
 
     const action = String(body?.action || "");
+
+    if (action === "confirm_delivery") {
+      const orderId = String(body.order_id || "");
+      if (!/^[0-9a-f-]{36}$/i.test(orderId)) {
+        return reply({ error: "Select a valid order." }, 400);
+      }
+      const { data: matched, error: matchError } = await admin
+        .from("customers")
+        .select("id,business_id")
+        .ilike("email", emailPattern);
+      if (matchError) return reply({ error: "Could not verify your customer account" }, 500);
+      if (!matched?.length) return reply({ error: "No customer profile matches this email" }, 404);
+
+      const { data: order, error: orderError } = await admin.from("orders")
+        .select("id,customer_id,reference,delivery_status,customer_confirmed_at")
+        .eq("id", orderId)
+        .in("customer_id", matched.map((customer: any) => customer.id))
+        .maybeSingle();
+      if (orderError || !order) return reply({ error: "This order does not belong to your account" }, 404);
+      if (order.customer_confirmed_at) {
+        return reply({ confirmed: true, already_confirmed: true, confirmed_at: order.customer_confirmed_at });
+      }
+      if (order.delivery_status !== "delivered") {
+        return reply({ error: "You can confirm receipt only after the seller marks the order delivered." }, 409);
+      }
+
+      const { data: confirmedAt, error: confirmError } = await admin.rpc(
+        "confirm_order_delivery_by_customer",
+        { target_order: order.id, target_customer: order.customer_id },
+      );
+      if (confirmError) {
+        console.error("Customer delivery confirmation failed", { orderId: order.id, error: confirmError.message });
+        return reply({ error: "We could not confirm this delivery. Please refresh and try again." }, 409);
+      }
+      return reply({ confirmed: true, confirmed_at: confirmedAt, reference: order.reference });
+    }
     if (action === "create_support_ticket" || action === "reply_support_ticket") {
       const { data: matched, error: matchError } = await admin
         .from("customers")
@@ -206,7 +242,7 @@ Deno.serve(async (req: Request) => {
       admin.from("businesses").select("name,storefront_slug,currency")
         .eq("id", businessId).maybeSingle(),
       admin.from("orders")
-        .select("id,reference,status,total,created_at,order_items(id,item_name,quantity,unit_price,product_id)")
+        .select("id,reference,status,subtotal,total,delivery_fee,delivery_status,delivered_at,customer_confirmed_at,courier_name,tracking_code,created_at,order_items(id,item_name,quantity,unit_price,product_id)")
         .eq("business_id", businessId)
         .in("customer_id", customerIds)
         .order("created_at", { ascending: false })
