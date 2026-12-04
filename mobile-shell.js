@@ -164,9 +164,9 @@
         const input = args[0];
         const requestUrl = typeof input === "string" ? input : input?.url || "";
         const method = String(args[1]?.method || input?.method || "GET").toUpperCase();
-        const isDatabaseWrite = /\\/rest\\/v1\\//.test(requestUrl) &&
-          !/\\/rpc\\//.test(requestUrl) && ["POST","PATCH","PUT","DELETE"].includes(method);
-        const isStorageWrite = /\\/storage\\/v1\\/object\\//.test(requestUrl) &&
+        const isDatabaseWrite = /\/rest\/v1\//.test(requestUrl) &&
+          !/\/rpc\//.test(requestUrl) && ["POST","PATCH","PUT","DELETE"].includes(method);
+        const isStorageWrite = /\/storage\/v1\/object\//.test(requestUrl) &&
           ["POST","PUT","DELETE"].includes(method);
         const response = await originalFetch(...args);
         if ((isDatabaseWrite || isStorageWrite) && response.ok) {
