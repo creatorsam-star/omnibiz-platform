@@ -124,7 +124,7 @@
     document.body.append(toast);
     let hideTimer=null,lastMessage="",lastShown=0;
     window.omnibizSuccess=function(message="Completed successfully"){
-      const clean=String(message||"Completed successfully").replace(/\\s+/g," ").trim().slice(0,110);
+      const clean=String(message||"Completed successfully").replace(/\s+/g," ").trim().slice(0,110);
       const now=Date.now();
       if(!clean || (clean===lastMessage && now-lastShown<1400))return;
       lastMessage=clean;lastShown=now;
@@ -135,13 +135,13 @@
       clearTimeout(hideTimer);
       hideTimer=setTimeout(()=>toast.classList.remove("is-visible"),2600);
     };
-    const successWords=/\\b(saved|successfully|created|updated|deleted|removed|uploaded|published|sent|completed|connected|disconnected|submitted|paid|reversed|invited|copied|enabled|disabled|approved|confirmed|cancelled|canceled)\\b/i;
+    const successWords=/\b(saved|successfully|created|updated|deleted|removed|uploaded|published|sent|completed|connected|disconnected|submitted|paid|reversed|invited|copied|enabled|disabled|approved|confirmed|cancelled|canceled)\b/i;
     const candidate=el=>el?.closest?.('[role="status"],[aria-live],[id*="status" i],[id*="Status"]');
     const report=el=>{
       const node=candidate(el);
       if(!node || node===toast || !node.isConnected)return;
-      const message=(node.innerText||node.textContent||"").replace(/\\s+/g," ").trim();
-      if(message && successWords.test(message) && !/^(saving|loading|connecting|processing|uploading)\\b/i.test(message)){
+      const message=(node.innerText||node.textContent||"").replace(/\s+/g," ").trim();
+      if(message && successWords.test(message) && !/^(saving|loading|connecting|processing|uploading)\b/i.test(message)){
         window.omnibizSuccess(message);
       }
     };
