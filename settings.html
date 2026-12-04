@@ -1,5 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101b35"><title>Business settings — OmniBiz</title><link rel="stylesheet" href="styles.css"><style>.settings-wrap{width:min(760px,calc(100% - 32px));margin:34px auto 64px}.settings-card{background:#fff;border:1px solid #eaecf0;border-radius:16px;padding:22px;margin:18px 0}.settings-card h2{margin:0 0 6px}.settings-card p{color:#667085;margin:0 0 16px}.settings-card label{display:block;font-weight:650;margin:14px 0 6px}.settings-card input,.settings-card select{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:9px;font:inherit}.settings-card button{margin-top:18px;border:0;border-radius:9px;padding:12px 18px;background:#635bff;color:white;font:inherit;font-weight:700}.settings-status{margin-top:12px;padding:11px;border-radius:9px;background:#f2f4f7;color:#344054}</style>  <link rel="manifest" href="manifest.webmanifest">
-</head><body><header class="topbar"><a class="brand" href="dashboard.html">OmniBiz</a><nav class="dashboard-nav"><a href="dashboard.html">Dashboard</a><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="deliveries.html">Deliveries</a><a href="customers.html">Customers</a><a href="payments.html">Payments</a><a href="analytics.html">Reports</a><a href="team.html">Team</a><a href="workspaces.html">Workspaces</a><a href="support.html">Support</a><a href="billing.html">Plans & billing</a><a href="integrations.html">Integrations</a><a href="settings.html" aria-current="page">Settings</a></nav></header><main class="settings-wrap"><span class="eyebrow">WORKSPACE</span><h1>Business settings</h1><p>Update your profile and business details.</p><section class="settings-card"><h2>Your profile</h2><p>These details belong to your OmniBiz login.</p><form id="profileForm">
+<style>
+.settings-icon-link{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;padding:9px 12px!important;border:1px solid #d0d5dd;border-radius:12px;background:#fff;font-size:1.15rem}
+.settings-icon-link .settings-icon-label{font-size:.9rem}
+.settings-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:20px 0 28px}
+.settings-directory a{display:flex;flex-direction:column;gap:5px;padding:16px;border:1px solid #e4e7ec;border-radius:13px;background:#fff;color:#101828;text-decoration:none;min-height:78px}
+.settings-directory a:hover{border-color:#635bff;box-shadow:0 4px 16px #1018280d}
+.settings-directory strong{font-size:.98rem}.settings-directory span{font-size:.84rem;color:#667085;line-height:1.4}
+.settings-directory-title{margin:8px 0 4px}
+@media(max-width:600px){.settings-icon-link{min-width:44px;min-height:44px}.settings-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.settings-directory a{padding:12px;min-height:76px}}
+</style></head><body><header class="topbar"><a class="brand" href="dashboard.html">OmniBiz</a><nav class="dashboard-nav" aria-label="Main navigation"><a href="dashboard.html">Dashboard</a><a class="settings-icon-link" href="settings.html" aria-current="page" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙</span><span class="settings-icon-label">Settings</span></a></nav></header><main class="settings-wrap"><span class="eyebrow">WORKSPACE</span><h1>Business settings</h1><p>Update your profile and business details.</p><section aria-labelledby="workspaceToolsTitle"><h2 class="settings-directory-title" id="workspaceToolsTitle">Workspace tools</h2><p>All your business tools are organised here. Choose a section to open it.</p><div class="settings-directory">
+<a href="seller-growth.html"><strong>Seller Growth Suite</strong><span>Growth tools and business insights</span></a>
+<a href="products.html"><strong>Products</strong><span>Catalogue and product listings</span></a>
+<a href="inventory.html"><strong>Inventory</strong><span>Stock, suppliers and adjustments</span></a>
+<a href="orders.html"><strong>Orders</strong><span>Buyer orders and fulfilment</span></a>
+<a href="deliveries.html"><strong>Deliveries</strong><span>Dispatch and delivery management</span></a>
+<a href="customers.html"><strong>Customers</strong><span>Customer records</span></a>
+<a href="payments.html"><strong>Payments</strong><span>Payment records and tracking</span></a>
+<a href="marketplace-protection.html"><strong>Marketplace protection</strong><span>Disputes, holds and seller payouts</span></a>
+<a href="wallet.html"><strong>My wallet</strong><span>Wallet balance and activity</span></a>
+<a href="expenses.html"><strong>Expenses</strong><span>Business spending</span></a>
+<a href="finance.html"><strong>Finance</strong><span>Cash flow and financial records</span></a>
+<a href="analytics.html"><strong>Reports</strong><span>Sales and performance reports</span></a>
+<a href="ai-studio.html"><strong>AI Studio</strong><span>AI-powered business content</span></a>
+<a href="marketing.html"><strong>Marketing</strong><span>Campaigns and promotion tools</span></a>
+<a href="track-order.html"><strong>Order tracking</strong><span>Track customer deliveries</span></a>
+<a href="team.html"><strong>Team</strong><span>Members and permissions</span></a>
+<a href="workspaces.html"><strong>Workspaces</strong><span>Manage business workspaces</span></a>
+<a href="inbox.html"><strong>Inbox</strong><span>Buyer and seller messages and notifications</span></a>
+<a href="support.html"><strong>Support</strong><span>Customer support tickets and enquiries</span></a>
+<a href="billing.html"><strong>Plans &amp; billing</strong><span>Plan and subscription details</span></a>
+<a href="integrations.html"><strong>Integrations</strong><span>Connect external business services</span></a>
+<a href="account-profile.html"><strong>My public profile</strong><span>Manage your public-facing profile</span></a>
+</div></section><section class="settings-card"><h2>Your profile</h2><p>These details belong to your OmniBiz login.</p><form id="profileForm">
 <label for="profileAvatar">Profile picture</label><input id="profileAvatar" type="file" accept="image/png,image/jpeg,image/webp">
 <img id="profileAvatarPreview" alt="Profile picture preview" style="display:none;width:104px;height:104px;object-fit:cover;border-radius:50%;margin-top:12px">
 <label for="fullName">Display name</label><input id="fullName" maxlength="120" autocomplete="name" required>
