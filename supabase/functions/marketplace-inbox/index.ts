@@ -78,9 +78,32 @@ Deno.serve(async (req: Request) => {
     if (!isSeller && !isBuyer) return reply({ error: "You are not a participant in this order" }, 403);
     let buyerUserId = user.id;
     if (isSeller && !isBuyer) {
-      const { data: accountLink } = await admin.from("marketplace_customer_accounts").select("user_id").eq("customer_id", order.customer_id).maybeSingle();
-      if (!accountLink) return reply({ error: "The buyer must sign in to their customer account once before you can start a conversation." }, 409);
-      buyerUserId = accountLink.user_id;
+      const { data: accountLink, error: linkError } = await admin.from("marketplace_customer_accounts").select("user_id").eq("customer_id", order.customer_id).maybeSingle();
+      if (linkError) return reply({ error: "Could not verify the buyer's account link" }, 500);
+      if (accountLink?.user_id) {
+        buyerUserId = accountLink.user_id;
+      } else {
+        // Resolve an existing account only when Supabase Auth confirms the exact checkout email.
+        // Never create or trust an account from an unverified checkout address.
+        let verifiedBuyer: any = null;
+        for (let page = 1; page <= 20 && !verifiedBuyer; page++) {
+          const usersPage = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (usersPage.error) {
+            console.error("Inbox verified buyer lookup failed", usersPage.error);
+            return reply({ error: "Could not verify the buyer's email account" }, 500);
+          }
+          verifiedBuyer = (usersPage.data.users || []).find((candidate: any) =>
+            candidate.email?.toLowerCase() === customerEmail.toLowerCase() && !!candidate.email_confirmed_at
+          ) || null;
+          if ((usersPage.data.users || []).length < 1000) break;
+        }
+        if (!verifiedBuyer) return reply({ error: "No OmniBiz account with this verified email was found yet. The buyer can create an account and verify the checkout email; they do not need to sign in before you open the conversation." }, 409);
+        buyerUserId = verifiedBuyer.id;
+        const savedLink = await admin.from("marketplace_customer_accounts").upsert(
+          { customer_id: order.customer_id, user_id: buyerUserId }, { onConflict: "customer_id" }
+        );
+        if (savedLink.error) return reply({ error: "Could not save the verified buyer link" }, 500);
+      }
     }
     const { data: conversation, error: createError } = await admin.from("marketplace_conversations").upsert({
       business_id: order.business_id, order_id: order.id, customer_id: order.customer_id, buyer_user_id: buyerUserId,
