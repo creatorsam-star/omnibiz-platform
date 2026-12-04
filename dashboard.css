@@ -84,3 +84,62 @@ body:has(.dashboard-wrap) .sales-bar{background:linear-gradient(90deg,#8b5cf6,#0
 @media(max-width:600px){.seller-alert-panel{align-items:flex-start;flex-direction:column}.seller-market-link{float:none;display:inline-block;margin:8px 0}}
 
 .top-products-report{margin:20px 0}.top-products-chart{display:grid;gap:12px}.top-product-row{display:grid;grid-template-columns:minmax(90px,1.2fr) minmax(70px,3fr) auto;align-items:center;gap:12px;font-size:.85rem}.top-product-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cde6f5}.top-product-row>strong{font-size:.8rem;color:#effaff}.top-product-track{height:12px;border-radius:20px;background:#17354b;overflow:hidden}.top-product-bar{height:100%;border-radius:20px;background:linear-gradient(90deg,#a855f7,#00e5ff);box-shadow:0 0 12px #00e5ff77}
+
+/* Contrast and neon emphasis: Recent orders and every seller-dashboard text element */
+body:has(.dashboard-wrap) .dashboard-columns>.dash-panel:first-child{
+ background:linear-gradient(145deg,#102943,#0b2036)!important;
+ border:1px solid #00d9ff!important;
+ box-shadow:0 0 0 1px #00d9ff22,0 0 24px #00cfff26,0 12px 30px #0005!important;
+}
+body:has(.dashboard-wrap) .dashboard-columns>.dash-panel:first-child .panel-heading{
+ padding:0 0 14px;border-bottom:1px solid #17617a;
+}
+body:has(.dashboard-wrap) .dashboard-columns>.dash-panel:first-child .eyebrow{
+ color:#57eaff!important;text-shadow:0 0 9px #00dfff66;
+}
+body:has(.dashboard-wrap) .dashboard-columns>.dash-panel:first-child .panel-heading h2{
+ color:#fff!important;text-shadow:0 0 12px #00cfff44;
+}
+body:has(.dashboard-wrap) .dash-panel table thead{
+ background:#12334c;
+}
+body:has(.dashboard-wrap) .dash-panel th{
+ color:#70eaff!important;font-weight:800;text-shadow:0 0 8px #00dfff33;
+}
+body:has(.dashboard-wrap) .dash-panel td{
+ color:#f0f8ff!important;font-weight:600;
+}
+body:has(.dashboard-wrap) .dash-panel tbody tr:hover{
+ background:#123a53;
+}
+body:has(.dashboard-wrap) .dash-panel a,
+body:has(.dashboard-wrap) .dashboard-quicklinks a:focus-visible,
+body:has(.dashboard-wrap) .dashboard-nav a:focus-visible{
+ color:#73edff!important;outline:2px solid #36ddff;outline-offset:3px;
+}
+body:has(.dashboard-wrap) .empty-state,
+body:has(.dashboard-wrap) .dashboard-footnote,
+body:has(.dashboard-wrap) .report-note,
+body:has(.dashboard-wrap) .low-stock-list li,
+body:has(.dashboard-wrap) .top-product-row>span{
+ color:#c9e4f5!important;
+}
+body:has(.dashboard-wrap) .low-stock-list .stock-warning{
+ color:#ffd166!important;text-shadow:0 0 8px #ffb80044;
+}
+body:has(.dashboard-wrap) .seller-alert-panel p,
+body:has(.dashboard-wrap) .dashboard-heading p,
+body:has(.dashboard-wrap) .dash-card small,
+body:has(.dashboard-wrap) .dash-card span,
+body:has(.dashboard-wrap) .dashboard-quicklinks span{
+ color:#c0d9e9!important;
+}
+body:has(.dashboard-wrap) .dash-card strong,
+body:has(.dashboard-wrap) .sales-total,
+body:has(.dashboard-wrap) .top-product-row>strong{
+ color:#ffffff!important;text-shadow:0 0 10px #00dfff22;
+}
+body:has(.dashboard-wrap) .dashboard-notice{color:#e6f7ff!important}
+body:has(.dashboard-wrap) button,body:has(.dashboard-wrap) .button{
+ color:#fff!important;font-weight:800;
+}
