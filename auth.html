@@ -17,6 +17,8 @@
     .auth-switch button[aria-pressed="true"]{background:#1264a3;color:white}
     #auth-message{padding:12px;border-radius:8px;background:#f1f5f9;min-height:20px}
     .small-note{font-size:.88rem}
+    .forgot-password-link{display:block!important;width:auto!important;margin:8px 0 4px auto!important;padding:8px 0!important;background:transparent!important;color:#1264a3!important;border:0!important;text-align:right!important;font-size:.95rem!important;font-weight:700!important;cursor:pointer}
+    .forgot-password-link:focus-visible{outline:3px solid #84caff;outline-offset:3px;border-radius:4px}
   </style>
   <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -30,7 +32,6 @@
       <button type="button" id="show-login" aria-pressed="true">Sign in</button>
       <button type="button" id="show-signup" aria-pressed="false">Create account</button>
     </div>
-    <button type="button" id="forgot-password" class="small-note" style="background:transparent;color:#1264a3;padding:6px 0;margin:0;text-align:left">Forgot password?</button>
     <form id="auth-form">
       <label for="full-name" id="name-label" hidden>Full name</label>
       <input id="full-name" name="fullName" autocomplete="name" placeholder="Your full name" hidden>
@@ -44,6 +45,7 @@
       <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters">
+      <button type="button" id="forgot-password" class="forgot-password-link">Forgot password? Reset it here</button>
       <button type="submit" id="submit-button">Sign in</button>
     </form>
     <p id="auth-message" role="status" aria-live="polite">Cloud sign-in needs your Supabase project configuration.</p>
@@ -52,7 +54,7 @@
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="auth.js?v=wallet-store-return-20261203"></script>
+<script src="auth.js?v=forgot-password-visible-20261204"></script>
   <script src="mobile-shell.js"></script>
 </body>
 </html>
