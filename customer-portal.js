@@ -198,12 +198,45 @@
         if (!(account.orders || []).length) section.append(el("p", null, "No orders yet."));
         for (const order of account.orders || []) {
           const box = el("article", "portal-order");
-          const received = ["completed", "successful"].includes(String(order.status || "").toLowerCase());
+          const received = ["completed", "successful"].includes(String(order.status || "").toLowerCase()) ||
+            Boolean(order.customer_confirmed_at);
+          const delivery = String(order.delivery_status || "not_required").toLowerCase();
+          const deliveryLabel = delivery === "delivered"
+            ? (order.customer_confirmed_at ? "Receipt confirmed by you" : "Seller marked delivered — awaiting your confirmation")
+            : delivery === "not_required" ? "No delivery required" : "Delivery: " + delivery.replaceAll("_", " ");
           box.append(
             el("strong", null, order.reference + " · " + money(order.total, account.business?.currency || "NGN")),
             el("small", null, new Date(order.created_at).toLocaleString() + " · " +
-              order.status.toUpperCase() + " · " + (received ? "Delivered — eligible to review" : "Review available after delivery confirmation"))
+              order.status.toUpperCase() + " · " + deliveryLabel)
           );
+          box.append(el("p", null, "Delivery fee: " + money(order.delivery_fee || 0, account.business?.currency || "NGN")));
+          if (order.courier_name) box.append(el("p", null, "Courier: " + order.courier_name));
+          if (order.tracking_code) box.append(el("p", null, "Tracking code: " + order.tracking_code));
+          if (order.delivered_at) box.append(el("small", null, "Seller marked delivered: " + new Date(order.delivered_at).toLocaleString()));
+          if (order.customer_confirmed_at) {
+            box.append(el("p", null, "You confirmed receipt: " + new Date(order.customer_confirmed_at).toLocaleString()));
+          } else if (delivery === "delivered") {
+            box.append(el("p", "portal-review", "Important: the seller's delivery update is not proof that you received the goods. Confirm only after the goods are physically with you."));
+            const confirm = el("button", null, "I have received my order");
+            confirm.type = "button";
+            confirm.addEventListener("click", async () => {
+              if (!confirm("Confirm that you have physically received all items in this order?")) return;
+              confirm.disabled = true;
+              confirm.textContent = "Confirming…";
+              try {
+                await api(session, { action: "confirm_delivery", order_id: order.id });
+                await load();
+                status("Receipt confirmed. Thank you.");
+              } catch (error) {
+                status(error.message);
+                confirm.disabled = false;
+                confirm.textContent = "I have received my order";
+              }
+            });
+            box.append(confirm);
+          } else if (delivery !== "not_required") {
+            box.append(el("p", null, "You can confirm receipt here after the seller updates the delivery status to delivered."));
+          }
           for (const item of order.order_items || []) {
             box.append(el("p", null, item.item_name + " × " + item.quantity));
             if (received) addReviewForm(box, order, item, session);
