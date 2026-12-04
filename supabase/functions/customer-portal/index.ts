@@ -242,7 +242,7 @@ Deno.serve(async (req: Request) => {
       admin.from("businesses").select("name,storefront_slug,currency")
         .eq("id", businessId).maybeSingle(),
       admin.from("orders")
-        .select("id,reference,status,subtotal,total,delivery_fee,delivery_status,delivered_at,customer_confirmed_at,courier_name,tracking_code,created_at,order_items(id,item_name,quantity,unit_price,product_id)")
+        .select("id,reference,status,subtotal,total,delivery_fee,delivery_status,delivered_at,customer_confirmed_at,courier_name,tracking_code,created_at")
         .eq("business_id", businessId)
         .in("customer_id", customerIds)
         .order("created_at", { ascending: false })
@@ -255,10 +255,9 @@ Deno.serve(async (req: Request) => {
         .in("customer_id", customerIds)
         .order("created_at", { ascending: false }).limit(50),
       admin.from("support_tickets")
-        .select("id,subject,description,status,priority,created_at,updated_at,support_ticket_messages(id,message,sender_type,is_public,created_at)")
+        .select("id,subject,description,status,priority,created_at,updated_at")
         .eq("business_id", businessId)
         .in("customer_id", customerIds)
-        .eq("support_ticket_messages.is_public", true)
         .order("updated_at", { ascending: false })
         .limit(50),
     ]);
@@ -275,6 +274,32 @@ Deno.serve(async (req: Request) => {
     }
 
     const orderIds = (orders || []).map((order: any) => order.id);
+    const ticketIds = (supportTickets || []).map((ticket: any) => ticket.id);
+    const [
+      { data: orderItems, error: orderItemsError },
+      { data: supportMessages, error: supportMessagesError },
+    ] = await Promise.all([
+      orderIds.length
+        ? admin.from("order_items")
+          .select("id,order_id,item_name,quantity,unit_price,product_id")
+          .in("order_id", orderIds)
+        : Promise.resolve({ data: [], error: null }),
+      ticketIds.length
+        ? admin.from("support_ticket_messages")
+          .select("id,ticket_id,message,sender_type,is_public,created_at")
+          .in("ticket_id", ticketIds)
+          .eq("is_public", true)
+          .order("created_at", { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (orderItemsError || supportMessagesError) {
+      console.error("Customer portal detail query failed", {
+        orderItems: orderItemsError?.message || null,
+        supportMessages: supportMessagesError?.message || null,
+      });
+      return reply({ error: "Some order or support details could not be loaded" }, 500);
+    }
+
     const { data: payments, error: paymentsError } = orderIds.length
       ? await admin.from("payment_records")
         .select("order_id,status,method,paid_at")
@@ -290,9 +315,14 @@ Deno.serve(async (req: Request) => {
         customer_profile_count: group.length,
       },
       business,
-      support_tickets: supportTickets || [],
+      support_tickets: (supportTickets || []).map((ticket: any) => ({
+        ...ticket,
+        support_ticket_messages: (supportMessages || []).filter((message: any) =>
+          message.ticket_id === ticket.id),
+      })),
       orders: (orders || []).map((order: any) => ({
         ...order,
+        order_items: (orderItems || []).filter((item: any) => item.order_id === order.id),
         payments: (payments || []).filter((payment: any) => payment.order_id === order.id),
       })),
       loyalty: {
