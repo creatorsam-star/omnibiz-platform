@@ -28,6 +28,41 @@
       render();
     });
   }
+  let marketViewer, marketViewerImage, marketGallery=[], marketViewerIndex=0, touchStartX=0;
+  function ensureMarketViewer(){
+    if(marketViewer)return;
+    marketViewer=document.createElement("div");
+    marketViewer.className="market-image-viewer";
+    marketViewer.hidden=true;
+    marketViewer.setAttribute("role","dialog");
+    marketViewer.setAttribute("aria-modal","true");
+    marketViewer.setAttribute("aria-label","Product photo gallery");
+    marketViewer.innerHTML='<button type="button" class="market-viewer-close" aria-label="Close gallery">×</button><button type="button" class="market-viewer-prev" aria-label="Previous photo">‹</button><img alt="Product photo"><button type="button" class="market-viewer-next" aria-label="Next photo">›</button><div class="market-viewer-count" aria-live="polite"></div>';
+    document.body.append(marketViewer);
+    marketViewerImage=marketViewer.querySelector("img");
+    marketViewer.querySelector(".market-viewer-close").onclick=closeMarketViewer;
+    marketViewer.querySelector(".market-viewer-prev").onclick=()=>showMarketPhoto(marketViewerIndex-1);
+    marketViewer.querySelector(".market-viewer-next").onclick=()=>showMarketPhoto(marketViewerIndex+1);
+    marketViewer.addEventListener("click",e=>{if(e.target===marketViewer)closeMarketViewer()});
+    marketViewer.addEventListener("touchstart",e=>{touchStartX=e.changedTouches[0].clientX},{passive:true});
+    marketViewer.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-touchStartX;if(Math.abs(dx)>45)showMarketPhoto(marketViewerIndex+(dx<0?1:-1))},{passive:true});
+    document.addEventListener("keydown",e=>{if(marketViewer.hidden)return;if(e.key==="Escape")closeMarketViewer();if(e.key==="ArrowLeft")showMarketPhoto(marketViewerIndex-1);if(e.key==="ArrowRight")showMarketPhoto(marketViewerIndex+1)});
+  }
+  function showMarketPhoto(index){
+    if(!marketGallery.length)return;
+    marketViewerIndex=(index+marketGallery.length)%marketGallery.length;
+    marketViewerImage.src=marketGallery[marketViewerIndex];
+    marketViewer.querySelector(".market-viewer-count").textContent=(marketViewerIndex+1)+" / "+marketGallery.length;
+    marketViewer.querySelector(".market-viewer-prev").hidden=marketGallery.length<2;
+    marketViewer.querySelector(".market-viewer-next").hidden=marketGallery.length<2;
+  }
+  function openMarketViewer(gallery,index,alt){
+    ensureMarketViewer();marketGallery=gallery;marketViewerImage.alt=alt||"Product photo";
+    showMarketPhoto(index||0);marketViewer.hidden=false;document.body.classList.add("market-viewer-open");
+    marketViewer.querySelector(".market-viewer-close").focus();
+  }
+  function closeMarketViewer(){if(!marketViewer)return;marketViewer.hidden=true;document.body.classList.remove("market-viewer-open")}
+
   function render() {
     const term = query.toLowerCase();
     let shown = products.filter((p) => (!activeCategory || p.category === activeCategory) &&
@@ -47,7 +82,7 @@
       const card = document.createElement("article"); card.className = "market-product-card";
       const link = document.createElement("a"); link.className = "market-product-image"; link.href = "store.html?shop=" + encodeURIComponent(p.seller_slug);
       const gallery=[...(p.image_urls||[]),...(p.image_url?[p.image_url]:[])].filter((v,i,a)=>v&&a.indexOf(v)===i);
-      if (gallery.length) { const img = document.createElement("img"); img.src = gallery[0]; img.alt = safeText(p.name); img.loading = "lazy"; link.append(img); }
+      if (gallery.length) { const img = document.createElement("img"); img.src = gallery[0]; img.alt = safeText(p.name) + " — tap to enlarge"; img.loading = "lazy"; img.tabIndex=0; img.setAttribute("role","button"); img.setAttribute("aria-label","View photos of "+safeText(p.name)); const open=event=>{event.preventDefault();event.stopPropagation();openMarketViewer(gallery,0,safeText(p.name))}; img.addEventListener("click",open); img.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openMarketViewer(gallery,0,safeText(p.name))}}); link.append(img); }
       else { const placeholder = document.createElement("span"); placeholder.textContent = "🛍️"; link.append(placeholder); }
       const details = document.createElement("div"); details.className = "market-product-info";
       const category = document.createElement("span"); category.className = "market-product-category"; category.textContent = safeText(p.category);
