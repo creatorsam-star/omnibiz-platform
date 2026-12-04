@@ -101,10 +101,17 @@ Deno.serve(async (req: Request) => {
   if (action === "send_message") {
     const conversationId = String(body.conversation_id || "");
     const message = String(body.message || "").trim();
+    const attachmentPath = String(body.attachment_path || "");
     if (!/^[0-9a-f-]{36}$/i.test(conversationId) || message.length < 1 || message.length > 4000) return reply({ error: "Write a message of 1–4,000 characters" }, 400);
+    if (attachmentPath && !(attachmentPath.startsWith(conversationId + "/" + user.id + "/") && /\.(jpg|jpeg|png|webp)$/i.test(attachmentPath))) return reply({ error: "Invalid image attachment" }, 400);
     const { data: c } = await admin.from("marketplace_conversations").select("id,business_id,buyer_user_id,order_id").eq("id", conversationId).maybeSingle();
     if (!c || !(c.buyer_user_id === user.id || sellerCanWrite(c.business_id))) return reply({ error: "Conversation not found" }, 404);
-    const { data: sent, error } = await admin.from("marketplace_messages").insert({ conversation_id: c.id, sender_id: user.id, body: message }).select("id,conversation_id,sender_id,body,created_at,read_at").single();
+    if (attachmentPath) {
+      const fileName = attachmentPath.split("/").pop() || "";
+      const stored = await admin.storage.from("marketplace-message-attachments").list(conversationId + "/" + user.id, { search: fileName, limit: 10 });
+      if (stored.error || !(stored.data || []).some((file: any) => file.name === fileName)) return reply({ error: "Upload the image before sending it" }, 400);
+    }
+    const { data: sent, error } = await admin.from("marketplace_messages").insert({ conversation_id: c.id, sender_id: user.id, body: message, attachment_path: attachmentPath || null }).select("id,conversation_id,sender_id,body,attachment_path,created_at,read_at").single();
     if (error) return reply({ error: "Message could not be sent" }, 500);
     await admin.from("marketplace_conversations").update({ updated_at: new Date().toISOString() }).eq("id", c.id);
     return reply({ message: sent }, 201);
