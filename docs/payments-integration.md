@@ -38,7 +38,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 - [x] Block payment-link creation for cancelled/completed orders and orders with an already verified payment.
 - [x] Add a partial unique database index for active/verified provider references and limit webhook lookup to those payment states.
 - [x] Add automated signature tests and CI type-checks for both Paystack Edge Functions.
-- [ ] Configure test-mode credentials and complete a real test checkout/webhook round trip.
+- [ ] Configure the matching test webhook signing secret and complete a real test checkout/webhook round trip.
 - [ ] Review gateway-specific idempotency/reference constraints and complete production RLS review before live activation.
 - [ ] Add Flutterwave only if it provides a needed channel or better merchant coverage.
 
@@ -54,7 +54,7 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 - Initialize transactions only from the backend using `POST https://api.paystack.co/transaction/initialize`.
 - Amounts are in the smallest currency unit: NGN amounts must be converted to kobo (₦1 = 100 kobo).
-- Restrict checkout channels to those enabled and eligible for the merchant, for example `card` and `bank_transfer`.
+- Checkout initialization explicitly requests `card` and `bank_transfer`; Paystack only displays channels enabled and eligible for the merchant. Actual methods depend on merchant account eligibility and Paystack coverage.
 - Verify a transaction server-side using `GET /transaction/verify/{reference}`; require `data.status = success`, expected NGN currency and exact expected amount before marking a payment verified.
 - Webhook endpoint must read raw bytes before JSON parsing, reject invalid/old signatures, and be idempotent. Never treat a callback redirect as proof of payment.
 - Paystack's current webhook signing-secret format is timestamped `Paystack-Signature`; do not rely only on old examples that use `X-Paystack-Signature`.
@@ -63,9 +63,9 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 ## Deployed Supabase Edge Functions
 
 - `wallet-topup-initialize` — authenticated endpoint (version 4). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
-- `paystack-webhook` — public webhook endpoint (version 16). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
-- `create-storefront-order` — public storefront endpoint (version 24). Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
-- `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Buyer product checkout remains COD or OmniBiz wallet; this does not re-enable card/bank checkout directly against seller orders.
+- `paystack-webhook` — public webhook endpoint (version 24). Verifies Paystack's timestamped signature, verifies the transaction directly with Paystack, and handles both existing seller payment records and customer wallet top-ups. Wallet credits are idempotent.
+- `create-storefront-order` — public storefront endpoint (version 40); for `pay_before_delivery`, initialization explicitly requests `card` and `bank_transfer` channels. Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
+- `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Paystack card/bank checkout is initiated only through the public storefront order flow (`create-storefront-order` v40); manually created seller orders do not receive direct Paystack links.
 - Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled, including checkout finalization failures.
 - `subscribe_business_with_wallet` — authenticated database function. Only workspace owners/admins can pay for a priced premium plan from their personal OmniBiz wallet. Subscription is prepaid for one month and does not auto-renew.
 
