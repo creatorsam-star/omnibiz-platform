@@ -2,15 +2,14 @@
 const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(Number(n)||0);
 async function start(){
  const ctx=await OmniBizCloud.requireContext(),c=ctx.client,b=ctx.business.id;
- const [sub,plan,credits,products,orders,customers]=await Promise.all([
+ const [sub,credits,products,orders,customers]=await Promise.all([
   c.from("business_subscriptions").select("plan_code,status,current_period_end").eq("business_id",b).maybeSingle(),
-  c.from("subscription_plans").select("name,daily_ai_credits").eq("code", "free").maybeSingle(),
   c.from("ai_credit_wallets").select("balance,daily_allowance").eq("business_id",b).maybeSingle(),
   c.from("products").select("id,stock,low_stock_threshold",{count:"exact"}).eq("business_id",b),
   c.from("orders").select("id",{count:"exact",head:true}).eq("business_id",b),
   c.from("customers").select("id",{count:"exact",head:true}).eq("business_id",b)
  ]);
- for(const r of [sub,plan,credits,products,orders,customers])if(r.error)throw r.error;
+ for(const r of [sub,credits,products,orders,customers])if(r.error)throw r.error;
  const code=sub.data?.plan_code||"free";
  const {data:currentPlan,error:planError}=await c.from("subscription_plans").select("name,daily_ai_credits").eq("code",code).maybeSingle();if(planError)throw planError;
  $("suitePlan").textContent="Plan: "+(currentPlan?.name||code);
