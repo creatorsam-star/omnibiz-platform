@@ -1,13 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { notifyMarketplaceDispute } from "./notify.ts";
+import { EVIDENCE_TYPES, MAX_EVIDENCE_BYTES, evidenceSignatureMatches, isConfirmationToken, isOrderReference } from "../marketplace-dispute-shared/validation.ts";
 
 const BUCKET = "marketplace-dispute-evidence";
-const MAX_BYTES = 10 * 1024 * 1024;
-const TYPES: Record<string,string> = {
-  "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp",
-  "application/pdf":"pdf", "video/mp4":"mp4"
-};
 const cors = {
   "Access-Control-Allow-Origin":"*",
   "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type",
@@ -17,15 +13,6 @@ const reply = (body:unknown,status=200) => new Response(JSON.stringify(body), {
   status, headers:{...cors,"Content-Type":"application/json"}
 });
 const hex = (bytes:Uint8Array) => [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
-
-function signatureMatches(type:string,b:Uint8Array) {
-  if(type==="image/jpeg") return b[0]===0xff && b[1]===0xd8 && b[2]===0xff;
-  if(type==="image/png") return b.length>=8 && [137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);
-  if(type==="image/webp") return b.length>=12 && String.fromCharCode(...b.slice(0,4))==="RIFF" && String.fromCharCode(...b.slice(8,12))==="WEBP";
-  if(type==="application/pdf") return String.fromCharCode(...b.slice(0,5))==="%PDF-";
-  if(type==="video/mp4") return b.length>=12 && String.fromCharCode(...b.slice(4,8))==="ftyp";
-  return false;
-}
 
 Deno.serve(async (req:Request) => {
   if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
@@ -46,13 +33,13 @@ Deno.serve(async (req:Request) => {
   const reference=String(form.get("reference")||"").trim().toUpperCase();
   const token=String(form.get("confirmation_token")||"").trim();
   const file=form.get("file");
-  if(!/^OB-[A-F0-9]{20}$/.test(reference)||!/^[a-f0-9]{64}$/i.test(token)||!(file instanceof File))
+  if(!isOrderReference(reference)||!isConfirmationToken(token)||!(file instanceof File))
     return reply({error:"Use the private order tracking link to attach evidence."},400);
-  if(file.size<1||file.size>MAX_BYTES) return reply({error:"Each file must be 10 MB or smaller."},413);
+  if(file.size<1||file.size>MAX_EVIDENCE_BYTES) return reply({error:"Each file must be 10 MB or smaller."},413);
   const type=file.type.toLowerCase();
-  if(!TYPES[type]) return reply({error:"Allowed files: JPG, PNG, WebP, PDF or MP4."},415);
+  if(!EVIDENCE_TYPES[type]) return reply({error:"Allowed files: JPG, PNG, WebP, PDF or MP4."},415);
   const bytes=new Uint8Array(await file.arrayBuffer());
-  if(!signatureMatches(type,bytes)) return reply({error:"The file content does not match its file type."},415);
+  if(!evidenceSignatureMatches(type,bytes)) return reply({error:"The file content does not match its file type."},415);
 
   const tokenHash=hex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))));
   // Resolve by public reference, then validate the private token against that exact order.
@@ -70,7 +57,7 @@ Deno.serve(async (req:Request) => {
   const {count}=await db.from("marketplace_dispute_evidence").select("id",{count:"exact",head:true}).eq("dispute_id",dispute.id);
   if((count||0)>=10) return reply({error:"A dispute can contain up to 10 evidence files."},409);
 
-  const objectPath=`${dispute.id}/buyer/${crypto.randomUUID()}.${TYPES[type]}`;
+  const objectPath=`${dispute.id}/buyer/${crypto.randomUUID()}.${EVIDENCE_TYPES[type]}`;
   const {error:uploadError}=await db.storage.from(BUCKET).upload(objectPath,bytes,{
     contentType:type,upsert:false,cacheControl:"0"
   });
