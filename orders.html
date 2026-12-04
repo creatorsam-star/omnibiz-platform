@@ -13,27 +13,14 @@
   <header class="topbar">
     <a class="brand" href="index.html">OmniBiz</a>
     <a href="dashboard.html" style="margin-left:16px">Dashboard</a>
-    <nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="deliveries.html">Deliveries</a></nav>
+    <nav class="workspace-nav"><a href="products.html">Products</a><a href="orders.html">Orders</a><a href="deliveries.html">Deliveries</a><a href="support.html">Inbox</a></nav>
     <a class="button button-small" href="index.html">Home</a>
   </header>
   <main class="product-wrap">
     <div class="product-heading">
-      <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Orders</h1><p>Create orders, monitor payment confirmation and track fulfilment.</p></div>
+      <div><span class="eyebrow">BUSINESS WORKSPACE</span><h1>Orders</h1><p>Every order placed by a buyer in your storefront appears here with the buyer details, product photos, payment and delivery information.</p><p><a class="button button-small" href="support.html">Open seller inbox</a></p></div>
       <span class="status" id="dataMode">Checking storage…</span>
     </div>
-    <section class="product-panel">
-      <h2>Create an order</h2>
-      <form id="orderForm" class="order-form">
-        <label>Customer name<input id="customerName" name="customer" required maxlength="80" placeholder="Customer's name"></label>
-        <label>Customer email (required for buyer access)<input name="customerEmail" type="email" maxlength="254" required placeholder="Buyers use this email to access and confirm orders"></label>
-        <label>Item / description<input id="orderItem" name="item" required maxlength="100" placeholder="What did they order?"></label>
-        <label>Unit price (₦)<input id="orderAmount" name="amount" type="number" min="0" step="0.01" required placeholder="e.g. 5000"></label>
-        <label>Delivery / transport fee (₦)<input id="orderDeliveryFee" name="deliveryFee" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
-        <label>Quantity<input id="orderQuantity" name="quantity" type="number" min="1" step="1" value="1" required></label>
-        <label>Order status<select id="orderStatus" name="status"><option>Pending</option><option>Processing</option><option>Cancelled</option></select></label>
-        <button class="button" type="submit">Create order</button>
-      </form>
-    </section>
     <section class="order-summary-grid" aria-label="Order status summary">
       <article class="order-summary-card"><span>Total orders</span><strong id="orderSummaryTotal">0</strong></article>
       <article class="order-summary-card"><span>Pending</span><strong id="orderSummaryPending">0</strong></article>
@@ -44,8 +31,8 @@
     <section class="product-panel">
       <div class="product-list-head"><div><h2>Order list</h2><p id="orderCount">0 orders</p></div><button class="button button-small" id="exportCsv" type="button">Export CSV</button></div>
       <div class="order-filters"><input id="orderSearch" type="search" placeholder="Search order, customer or item…" aria-label="Search orders"><select id="orderStatusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
-      <div class="table-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Item / quantity</th><th>Total</th><th>Delivery</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderRows"><tr><td colspan="8" class="empty-state">No orders yet. Create your first order above.</td></tr></tbody></table></div>
-      <section id="orderDetails" class="order-details" hidden><div class="order-details-head"><div><h2 id="detailOrderTitle">Order details</h2><p id="detailOrderSummary" class="storage-note"></p></div><button class="text-button" type="button" id="closeOrderDetails">Close</button></div><div class="order-detail-grid"><section><h3>Internal notes</h3><form id="orderNoteForm"><textarea id="orderNoteText" rows="3" maxlength="2000" required placeholder="Add an internal note…"></textarea><button class="button button-small" type="submit">Add note</button></form><div id="orderNotesList" class="order-timeline"></div></section><section><h3>Partial fulfilment</h3><p class="storage-note">Record quantities dispatched or handed over. The system prevents recording more than the ordered quantity.</p><div id="fulfilmentLines"></div></section></div><h3>Order timeline</h3><div id="orderTimeline" class="order-timeline"></div></section>
+      <div class="table-scroll"><table><thead><tr><th>Order</th><th>Product</th><th>Buyer</th><th>Item / quantity</th><th>Total</th><th>Delivery</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead><tbody id="orderRows"><tr><td colspan="9" class="empty-state">No orders yet. Create your first order above.</td></tr></tbody></table></div>
+      <section id="orderDetails" class="order-details" hidden><div class="order-details-head"><div><h2 id="detailOrderTitle">Order details</h2><p id="detailOrderSummary" class="storage-note"></p></div><button class="text-button" type="button" id="closeOrderDetails">Close</button></div><div id="buyerOrderDetails" class="buyer-order-details"></div><div class="order-detail-grid"><section><h3>Internal notes</h3><form id="orderNoteForm"><textarea id="orderNoteText" rows="3" maxlength="2000" required placeholder="Add an internal note…"></textarea><button class="button button-small" type="submit">Add note</button></form><div id="orderNotesList" class="order-timeline"></div></section><section><h3>Partial fulfilment</h3><p class="storage-note">Record quantities dispatched or handed over. The system prevents recording more than the ordered quantity.</p><div id="fulfilmentLines"></div></section></div><h3>Order timeline</h3><div id="orderTimeline" class="order-timeline"></div></section>
       <p class="storage-note">Storefront checkout reserves available inventory immediately. Cash-on-delivery reservations remain held until the seller processes or cancels the order. Cancelling releases reserved stock; customer confirmation completes delivery and records stock movement exactly once.</p>
     </section>
   </main>
