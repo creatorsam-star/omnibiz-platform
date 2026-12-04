@@ -40,6 +40,11 @@ Deno.serve(async (req: Request) => {
     ]);
     if (sellerOrders.error || customerRows.error || notifications.error) return reply({ error: "Could not load inbox" }, 500);
     const customerIds = (customerRows.data || []).map((c: any) => c.id);
+    if (customerIds.length) {
+      const links = customerIds.map((customer_id: string) => ({ customer_id, user_id: user.id }));
+      const linked = await admin.from("marketplace_customer_accounts").upsert(links, { onConflict: "customer_id" });
+      if (linked.error) return reply({ error: "Could not link your customer account" }, 500);
+    }
     let buyerOrders: any[] = [];
     if (customerIds.length) {
       const r = await admin.from("orders").select("id,reference,business_id,customer_id,status,total,delivery_fee,delivery_status,created_at,customers(name,email),businesses(name),order_items(item_name,quantity,unit_price,products(image_url,image_urls))").in("customer_id", customerIds).order("created_at", { ascending: false }).limit(100);
@@ -68,17 +73,22 @@ Deno.serve(async (req: Request) => {
     const customerEmail = order.customers?.email || "";
     const isBuyer = customerEmail && customerEmail.toLowerCase() === user.email.toLowerCase();
     if (!isSeller && !isBuyer) return reply({ error: "You are not a participant in this order" }, 403);
+    let buyerUserId = user.id;
+    if (isSeller && !isBuyer) {
+      const { data: accountLink } = await admin.from("marketplace_customer_accounts").select("user_id").eq("customer_id", order.customer_id).maybeSingle();
+      if (!accountLink) return reply({ error: "The buyer must sign in to their customer account once before you can start a conversation." }, 409);
+      buyerUserId = accountLink.user_id;
+    }
     const { data: conversation, error: createError } = await admin.from("marketplace_conversations").upsert({
-      business_id: order.business_id, order_id: order.id, customer_id: order.customer_id, buyer_user_id: user.id,
+      business_id: order.business_id, order_id: order.id, customer_id: order.customer_id, buyer_user_id: buyerUserId,
     }, { onConflict: "order_id,buyer_user_id", ignoreDuplicates: true }).select("id,order_id,business_id,buyer_user_id").maybeSingle();
     let selected = conversation;
     if (!selected) {
-      const existing = await admin.from("marketplace_conversations").select("id,order_id,business_id,buyer_user_id").eq("order_id", order.id).eq("buyer_user_id", isBuyer ? user.id : (await admin.auth.admin.listUsers({page:1,perPage:1000})).data.users.find((u: any) => u.email?.toLowerCase() === customerEmail.toLowerCase())?.id || "00000000-0000-0000-0000-000000000000").maybeSingle();
+      const existing = await admin.from("marketplace_conversations").select("id,order_id,business_id,buyer_user_id").eq("order_id", order.id).eq("buyer_user_id", buyerUserId).maybeSingle();
       selected = existing.data;
     }
     if (createError && !selected) return reply({ error: "Could not open this conversation" }, 500);
-    if (!selected) return reply({ error: "The buyer must create their account with the email used for this order before messaging" }, 409);
-    if (!(selected.buyer_user_id === user.id || isSeller)) return reply({ error: "Conversation access denied" }, 403);
+    if (!selected || !(selected.buyer_user_id === user.id || isSeller)) return reply({ error: "Conversation access denied" }, 403);
     const msgs = await admin.from("marketplace_messages").select("id,conversation_id,sender_id,body,created_at,read_at").eq("conversation_id", selected.id).order("created_at", { ascending: true }).limit(200);
     if (msgs.error) return reply({ error: "Could not load messages" }, 500);
     await admin.from("marketplace_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", selected.id).neq("sender_id", user.id).is("read_at", null);
