@@ -265,11 +265,11 @@ Deno.serve(async (req: Request) => {
 
     if (businessError || ordersError || walletError || ledgerError || supportError) {
       console.error("Customer portal account query failed", {
-        business: !!businessError,
-        orders: !!ordersError,
-        wallet: !!walletError,
-        ledger: !!ledgerError,
-        support: !!supportError,
+        business: businessError?.message || null,
+        orders: ordersError?.message || null,
+        wallet: walletError?.message || null,
+        ledger: ledgerError?.message || null,
+        support: supportError?.message || null,
       });
       return reply({ error: "Some customer account information could not be loaded" }, 500);
     }
