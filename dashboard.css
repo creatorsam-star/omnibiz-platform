@@ -82,3 +82,5 @@ body:has(.dashboard-wrap) .sales-bar{background:linear-gradient(90deg,#8b5cf6,#0
 .seller-alert-list{display:grid;gap:7px;margin-top:10px}
 .seller-alert-item{padding:8px 10px;border-radius:9px;background:#102b43;border:1px solid #23617a;font-size:.84rem;color:#e4f8ff}
 @media(max-width:600px){.seller-alert-panel{align-items:flex-start;flex-direction:column}.seller-market-link{float:none;display:inline-block;margin:8px 0}}
+
+.top-products-report{margin:20px 0}.top-products-chart{display:grid;gap:12px}.top-product-row{display:grid;grid-template-columns:minmax(90px,1.2fr) minmax(70px,3fr) auto;align-items:center;gap:12px;font-size:.85rem}.top-product-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cde6f5}.top-product-row>strong{font-size:.8rem;color:#effaff}.top-product-track{height:12px;border-radius:20px;background:#17354b;overflow:hidden}.top-product-bar{height:100%;border-radius:20px;background:linear-gradient(90deg,#a855f7,#00e5ff);box-shadow:0 0 12px #00e5ff77}
