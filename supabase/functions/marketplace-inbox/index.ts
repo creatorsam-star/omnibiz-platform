@@ -27,8 +27,8 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return reply({ error: "Invalid request" }, 400); }
   const action = String(body.action || "");
   const { data: memberships, error: membershipError } = await admin.from("business_members")
-    .select("business_id,role,businesses(name)").eq("user_id", user.id);
-  if (membershipError) return reply({ error: "Could not verify seller access" }, 500);
+    .select("business_id,role").eq("user_id", user.id);
+  if (membershipError) { console.error("Inbox seller membership lookup failed", membershipError); return reply({ error: "Could not verify seller access" }, 500); }
   const businessIds = (memberships || []).map((m: any) => m.business_id);
   const sellerRole = (id: string) => (memberships || []).some((m: any) => m.business_id === id && ["owner","admin","staff","viewer"].includes(m.role));
   const sellerCanWrite = (id: string) => (memberships || []).some((m: any) => m.business_id === id && ["owner","admin","staff"].includes(m.role));
