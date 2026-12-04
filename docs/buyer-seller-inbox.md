@@ -10,7 +10,7 @@
 - The existing `support.html` / `support.js` ticketing inbox remains a separate feature for complaints, questions and customer-care cases.
 
 ## Buyer account linking
-The buyer must sign in to the customer portal once using the same confirmed email address used at checkout. The inbox securely links the matching customer record to that authenticated account. Sellers can then open the order conversation. This prevents a seller from selecting an unrelated user's account or exposing an order to an unverified email.
+Sellers can open an order conversation without waiting for the buyer to sign in first. The server resolves the checkout email to an existing Supabase Auth account only when that exact email is confirmed, then securely links the customer record and creates the conversation automatically. If no verified OmniBiz account exists for that email, the buyer must create an account and verify the same checkout email; the seller does not need to wait for the buyer to sign in. The server never trusts an unverified checkout address or creates an account based only on an order email.
 
 ## Security
 - All inbox tables have RLS enabled.
@@ -23,7 +23,7 @@ The buyer must sign in to the customer portal once using the same confirmed emai
 - Image attachments are private and limited to JPEG, PNG or WebP up to 5 MB. Other files are not accepted.
 - Notifications are in-app and update while the inbox is open. Native browser push / background push is not enabled.
 - Email and WhatsApp notifications are not sent by this inbox feature.
-- The user must sign in to their customer account once before a seller can initiate a conversation with them.
+- The buyer must have an OmniBiz account with the exact checkout email verified. A prior sign-in to the customer portal is no longer required for the seller to initiate the conversation.
 - Support tickets remain separate and unchanged.
 
 ## Verification and rollout
