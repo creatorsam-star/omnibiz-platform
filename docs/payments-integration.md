@@ -64,10 +64,13 @@ Flutterwave is a possible alternative/provider adapter. Its Nigeria bank-transfe
 
 - `wallet-topup-initialize` — authenticated endpoint (version 4). Validates the signed-in user, accepts NGN deposits from ₦100 to ₦5,000,000, creates a pending top-up record and initializes Paystack-hosted checkout. It never credits a wallet from a browser redirect.
 - `paystack-webhook` — public webhook endpoint (version 24). Verifies the modern timestamped signature when its `whsec_` secret is configured, and otherwise supports Paystack's legacy `X-Paystack-Signature` using the existing `PAYSTACK_SECRET_KEY`. It verifies transactions directly with Paystack and handles seller payment records and customer wallet top-ups. Wallet credits are idempotent.
-- `create-storefront-order` — public storefront endpoint (version 40); for `pay_before_delivery`, initialization explicitly requests `card` and `bank_transfer` channels. Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
+- `create-storefront-order` — public storefront endpoint (version 41); for `pay_before_delivery`, a valid `sk_test_` or `sk_live_` Paystack secret is required and initialization explicitly requests `card` and `bank_transfer` channels. Keeps Cash on Delivery and supports an optional signed-in wallet payment. Wallet checkout debits the buyer's wallet atomically, marks the payment verified and advances the order to processing.
 - `paystack-initialize` — intentionally disabled for direct seller-order online payment (HTTP 410). Paystack card/bank checkout is initiated only through the public storefront order flow (`create-storefront-order` v40); manually created seller orders do not receive direct Paystack links.
 - Wallet cancellation trigger automatically returns the wallet debit to the buyer's wallet if a wallet-paid order is cancelled, including checkout finalization failures.
 - `subscribe_business_with_wallet` — authenticated database function. Only workspace owners/admins can pay for a priced premium plan from their personal OmniBiz wallet. Subscription is prepaid for one month and does not auto-renew.
+
+
+- The storefront checkout guard accepts both Paystack test and live secret-key formats. Keep the test key configured until the full test checkout/webhook round trip passes; only then switch the secret to a live key and activate production checkout.
 
 ### Wallet security and availability
 
