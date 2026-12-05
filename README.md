@@ -14,7 +14,7 @@ OmniBiz is a mobile-friendly business management platform for small businesses, 
 - Order receipts and seven-day completed-sales reporting; customers can receive an itemised payment receipt by email after server-side Paystack verification.
 - Atomic storefront stock reservations, 30-minute expiry and release on cancellation, with stock movement audit trail.
 - Delivery management with courier assignment, tracking codes and public order progress; free WhatsApp click-to-chat updates.
-- Business email alerts for new orders and verified payments, plus customer email updates when orders are dispatched or delivered. Notification history is recorded; configure Resend credentials to activate delivery.
+- Business email alerts for new orders and verified payments, plus customer email updates when orders are dispatched or delivered. Notification history is recorded; configure `BREVO_API_KEY` and `BREVO_FROM_EMAIL` in Supabase Edge Function secrets to activate delivery.
 - AI Studio interface for social captions, product descriptions, advert copy and customer emails, connected to a secure credit-metered Edge Function. Provider credentials are not committed; configure an OpenAI-compatible endpoint and key in Supabase Function Secrets before enabling generation. Failed provider requests trigger an idempotent credit refund.
 - Internal customer support inbox with ticket priority, status tracking, customer association and team replies.
 - Installable Progressive Web App foundation with an app manifest, app icon and offline caching for static app pages.
